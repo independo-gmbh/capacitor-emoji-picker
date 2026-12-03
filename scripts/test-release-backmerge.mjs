@@ -13,7 +13,7 @@ const cwd = join(root, 'work');
 const git = (...args) => execFileSync('git', args, {cwd, encoding: 'utf8'}).trim();
 const write = (file, contents) => writeFileSync(join(cwd, file), contents);
 
-execFileSync('git', ['init', '--bare', remote]);
+execFileSync('git', ['init', '--bare', '--initial-branch=main', remote]);
 execFileSync('git', ['clone', remote, cwd]);
 git('config', 'user.email', 'fixture@example.test');
 git('config', 'user.name', 'Release fixture');
