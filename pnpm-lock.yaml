@@ -32,7 +32,7 @@ overrides:
   minimatch@>=7.0.0 <11.0.1: ^11.0.5
 
 patchedDependencies:
-  '@saithodev/semantic-release-backmerge@4.0.1': 518f72d9e02c3c46501d093b8f5679a27fb88e617a80c1d7d23b9e331f071f17
+  '@saithodev/semantic-release-backmerge@4.0.1': ab8e5d414d8bf03b6f9e81e52e10c4442f58af373ed73159d2e8d49577de4c5b
 
 importers:
 
@@ -74,7 +74,7 @@ importers:
         version: 16.0.3(rollup@4.69.2)
       '@saithodev/semantic-release-backmerge':
         specifier: ^4.0.1
-        version: 4.0.1(patch_hash=518f72d9e02c3c46501d093b8f5679a27fb88e617a80c1d7d23b9e331f071f17)(typescript@6.0.3)
+        version: 4.0.1(patch_hash=ab8e5d414d8bf03b6f9e81e52e10c4442f58af373ed73159d2e8d49577de4c5b)(typescript@6.0.3)
       '@semantic-release/changelog':
         specifier: ^7.0.0
         version: 7.0.0(semantic-release@26.0.1)
@@ -5103,7 +5103,7 @@ snapshots:
   '@rollup/rollup-win32-x64-msvc@4.69.2':
     optional: true
 
-  '@saithodev/semantic-release-backmerge@4.0.1(patch_hash=518f72d9e02c3c46501d093b8f5679a27fb88e617a80c1d7d23b9e331f071f17)(typescript@6.0.3)':
+  '@saithodev/semantic-release-backmerge@4.0.1(patch_hash=ab8e5d414d8bf03b6f9e81e52e10c4442f58af373ed73159d2e8d49577de4c5b)(typescript@6.0.3)':
     dependencies:
       '@semantic-release/error': 3.0.0
       aggregate-error: 3.1.0

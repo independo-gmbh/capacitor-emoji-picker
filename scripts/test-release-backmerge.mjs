@@ -30,7 +30,7 @@ write('README.md', 'generated release documentation\n');
 git('add', '.');
 git('commit', '-m', 'chore(release): fixture [skip ci]');
 const release = git('rev-parse', 'HEAD');
-git('push', 'origin', 'main');
+git('push', remote, 'main');
 git('checkout', 'dev');
 write('new-work.txt', 'concurrent dev work\n');
 git('add', '.');
