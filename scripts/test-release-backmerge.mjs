@@ -17,6 +17,8 @@ execFileSync('git', ['init', '--bare', remote]);
 execFileSync('git', ['clone', remote, cwd]);
 git('config', 'user.email', 'fixture@example.test');
 git('config', 'user.name', 'Release fixture');
+git('config', 'commit.gpgsign', 'false');
+git('config', 'core.hooksPath', '/dev/null');
 git('checkout', '-b', 'main');
 write('README.md', 'base\n');
 git('add', '.');
