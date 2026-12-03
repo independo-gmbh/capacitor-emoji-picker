@@ -7,10 +7,12 @@ This guide provides instructions for contributing to this Capacitor plugin.
 ### Local Setup
 
 1. Fork and clone the repo.
-2. Install the dependencies.
+2. Use Node.js 26.14.0 (see `.node-version`) and pnpm 11.8.0 (see `packageManager`), then install the dependencies.
+   Contributor and release tooling requires Node.js >=26.13.0. This is a development requirement;
+   the published plugin does not impose that Node version on consuming applications.
 
     ```shell
-    pnpm install
+    pnpm install --frozen-lockfile
     ```
 
 3. Install SwiftLint if you're on macOS.
