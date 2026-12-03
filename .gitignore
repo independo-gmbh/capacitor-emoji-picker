@@ -70,3 +70,7 @@ captures
 .externalNativeBuild
 
 tmp
+
+# Local package store and test coverage
+.pnpm-store/
+coverage/
