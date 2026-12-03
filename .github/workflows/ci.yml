@@ -213,6 +213,10 @@ jobs:
       - run: pnpm run build
 
   publish:
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev')
+    concurrency:
+      group: release
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     permissions:
       contents: write # to be able to publish a GitHub release
@@ -240,6 +244,6 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm run prepublishOnly
       - name: 'Semantic Release'
-        run: npx semantic-release
+        run: pnpm exec semantic-release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
