@@ -12,10 +12,7 @@ protocol EmojiKeyboardPresentationFactory {
     /// activates can only be confirmed asynchronously after presentation begins.
     func create(
         hostViewController: UIViewController,
-        closeButtonOptions: EmojiCloseButtonOptions,
-        backdropOptions: EmojiBackdropOptions,
-        dismissOnBackdropTap: Bool,
-        theme: String,
+        options: EmojiPickerPresentOptions,
         listener: EmojiKeyboardPresentationListener
     ) -> EmojiKeyboardPresentationHandle
 }

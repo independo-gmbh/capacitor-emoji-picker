@@ -15,7 +15,8 @@ This guide provides instructions for contributing to this Capacitor plugin.
     pnpm install --frozen-lockfile
     ```
 
-3. Install SwiftLint if you're on macOS.
+3. Install SwiftLint 0.65.1 if you're on macOS (check with `swiftlint version`). CI downloads
+   the [official 0.65.1 release](https://github.com/realm/SwiftLint/releases/tag/0.65.1) and verifies its SHA-256 checksum.
 
     ```shell
     brew install swiftlint
@@ -54,9 +55,15 @@ This is useful to run in CI to verify that the plugin builds for all platforms.
 
 Check formatting and code quality, autoformat/autofix if possible.
 
-This template is integrated with ESLint, Prettier, and SwiftLint. Using these tools is completely optional, but
-the [Capacitor Community](https://github.com/capacitor-community/) strives to have consistent code style and structure
-for easier cooperation.
+CI requires ESLint and SwiftLint to pass before tests and builds run.
+
+#### `pnpm swiftlint`
+
+Run SwiftLint with `.swiftlint.yml` in strict mode: warnings and errors both fail the command.
+The configuration covers `ios/Sources`, `ios/Tests`, and `Package.swift`, excluding generated
+builds, package stores, dependencies, and the example app. The command requires the SwiftLint
+binary in `PATH` and fails if it is missing. To apply supported formatting fixes, run
+`swiftlint lint --config .swiftlint.yml --fix`, then rerun `pnpm swiftlint`.
 
 #### `pnpm test`
 

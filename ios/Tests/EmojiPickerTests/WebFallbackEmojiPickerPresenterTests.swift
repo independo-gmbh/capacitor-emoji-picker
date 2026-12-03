@@ -4,15 +4,21 @@ import XCTest
 
 private let closeButton = EmojiCloseButtonOptions(size: "medium", position: "right", hidden: false)
 private let defaultBackdrop = EmojiBackdropOptions(color: "#00000066", blur: 0)
-private let webOptions = EmojiPickerPresentOptions(presentation: "web", closeButton: closeButton, backdrop: defaultBackdrop, dismissOnBackdropTap: true, theme: "system")
+private let webOptions = EmojiPickerPresentOptions(
+    presentation: "web",
+    closeButton: closeButton,
+    backdrop: defaultBackdrop,
+    dismissOnBackdropTap: true,
+    theme: "system"
+)
 
 /// Captures every script evaluated instead of touching a real `WKWebView`.
 private final class FakeJsEvaluator {
     var evaluated: [String] = []
     var completions: [() -> Void] = []
 
-    func eval(_ js: String, _ completion: @escaping () -> Void) {
-        evaluated.append(js)
+    func eval(_ script: String, _ completion: @escaping () -> Void) {
+        evaluated.append(script)
         completions.append(completion)
     }
 
@@ -37,8 +43,8 @@ private final class FakeScheduler {
 
 /// Extracts the `requestId` this presenter generated from the evaluated JS string, e.g.
 /// `"window.__CapacitorEmojiPickerPresentWeb('<id>', '...')"`.
-private func requestId(from js: String) -> String {
-    let afterOpenParen = js.components(separatedBy: "('")[1]
+private func requestId(from script: String) -> String {
+    let afterOpenParen = script.components(separatedBy: "('")[1]
     return String(afterOpenParen.prefix(while: { $0 != "'" }))
 }
 
@@ -63,22 +69,28 @@ final class WebFallbackEmojiPickerPresenterTests: XCTestCase {
         flushMainQueue()
 
         XCTAssertEqual(evaluator.evaluated.count, 1)
-        let js = evaluator.evaluated[0]
-        XCTAssertTrue(js.contains("window.__CapacitorEmojiPickerPresentWeb("))
-        XCTAssertTrue(js.contains("\"dismissOnBackdropTap\":true"))
-        XCTAssertTrue(js.contains("\"size\":\"medium\""))
-        XCTAssertTrue(js.contains("\"position\":\"right\""))
-        XCTAssertTrue(js.contains("\"hidden\":false"))
-        XCTAssertTrue(js.contains("\"color\":\"#00000066\""))
-        XCTAssertTrue(js.contains("\"blur\":0"))
-        XCTAssertTrue(js.contains("\"theme\":\"system\""))
+        let script = evaluator.evaluated[0]
+        XCTAssertTrue(script.contains("window.__CapacitorEmojiPickerPresentWeb("))
+        XCTAssertTrue(script.contains("\"dismissOnBackdropTap\":true"))
+        XCTAssertTrue(script.contains("\"size\":\"medium\""))
+        XCTAssertTrue(script.contains("\"position\":\"right\""))
+        XCTAssertTrue(script.contains("\"hidden\":false"))
+        XCTAssertTrue(script.contains("\"color\":\"#00000066\""))
+        XCTAssertTrue(script.contains("\"blur\":0"))
+        XCTAssertTrue(script.contains("\"theme\":\"system\""))
     }
 
     func testEvaluatesJsWithTheForcedTheme() {
         let evaluator = FakeJsEvaluator()
         let scheduler = FakeScheduler()
         let presenter = WebFallbackEmojiPickerPresenter(jsEvaluator: evaluator.eval, scheduler: scheduler.schedule)
-        let darkOptions = EmojiPickerPresentOptions(presentation: "web", closeButton: closeButton, backdrop: defaultBackdrop, dismissOnBackdropTap: true, theme: "dark")
+        let darkOptions = EmojiPickerPresentOptions(
+            presentation: "web",
+            closeButton: closeButton,
+            backdrop: defaultBackdrop,
+            dismissOnBackdropTap: true,
+            theme: "dark"
+        )
 
         presenter.present(options: darkOptions) { _ in }
         flushMainQueue()

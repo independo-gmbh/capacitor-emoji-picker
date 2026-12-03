@@ -63,9 +63,6 @@ importers:
       '@ionic/prettier-config':
         specifier: ^4.0.0
         version: 4.0.0(prettier@3.9.6)
-      '@ionic/swiftlint-config':
-        specifier: ^2.0.0
-        version: 2.0.0
       '@rollup/plugin-json':
         specifier: ^6.1.0
         version: 6.1.0(rollup@4.69.2)
@@ -108,9 +105,6 @@ importers:
       semantic-release:
         specifier: ^26.0.1
         version: 26.0.1
-      swiftlint:
-        specifier: ^2.0.0
-        version: 2.0.0(typescript@6.0.3)
       ts-jest:
         specifier: ^29.4.15
         version: 29.4.15(@babel/core@7.29.16)(@jest/transform@30.5.2)(@jest/types@30.5.1)(babel-jest@30.5.2(@babel/core@7.29.16))(jest-util@30.5.1)(jest@30.5.2(@types/node@26.6.11))(typescript@6.0.3)
@@ -457,9 +451,6 @@ packages:
     resolution: {integrity: sha512-0DqL6CggVdgeJAWOLPUT73rF1VD5p0tVlCpC5GXz5vTIUBxNwsJ5085Q7wXjKiE5Odx3aOHGTcuRWCawFsLFag==}
     peerDependencies:
       prettier: ^2.4.0 || ^3.0.0
-
-  '@ionic/swiftlint-config@2.0.0':
-    resolution: {integrity: sha512-TXy76ALSKhUZzBziHz7aoEtSQwHofBIDRNzM9x4sndtC7fefbZsBw3UgGwXFTOc7hoj72EAGyqZNUhj9LlhaNQ==}
 
   '@ionic/utils-array@2.1.6':
     resolution: {integrity: sha512-0JZ1Zkp3wURnv8oq6Qt7fMPo5MpjbLoUoa9Bu2Q4PJuSDWM8H8gwF3dQO7VTeUj3/0o1IB1wGkFWZZYgUXZMUg==}
@@ -1813,15 +1804,6 @@ packages:
 
   cosmiconfig@8.3.6:
     resolution: {integrity: sha512-kcZ6+W5QzcJ3P1Mt+83OUv/oHFqZHIx8DuxG6eZ5RGMERoLqp4BuGjhHLYGK+Kf5XVkQvqBSmAy/nGWN3qDgEA==}
-    engines: {node: '>=14'}
-    peerDependencies:
-      typescript: '>=4.9.5'
-    peerDependenciesMeta:
-      typescript:
-        optional: true
-
-  cosmiconfig@9.0.2:
-    resolution: {integrity: sha512-gtTZxTDau1wL7Y7zifc2dd8jHSK/k6BTx/2Xp/BpdlAdnlYWFVt7qhJqgwi7637yRwRQ3qL4ZidbB4I8tA5VOg==}
     engines: {node: '>=14'}
     peerDependencies:
       typescript: '>=4.9.5'
@@ -3647,10 +3629,6 @@ packages:
     resolution: {integrity: sha512-ot0WnXS9fgdkgIcePe6RHNk1WA8+muPa6cSjeR3V8K27q9BB1rTE3R1p7Hv0z1ZyAc8s6Vvv8DIyWf681MAt0w==}
     engines: {node: '>= 0.4'}
 
-  swiftlint@2.0.0:
-    resolution: {integrity: sha512-MMVuyZ4/6WcIJlk0z6GM0pZjRuwnyUJqRPbJBFW3oACN/qjAvRbolCWEu+zE2MycF/cEgqfUpI+oLECNfjfOJA==}
-    hasBin: true
-
   symbol-tree@3.2.4:
     resolution: {integrity: sha512-9QNk5KwDF+Bvz+PyObkmSYjI5ksVUYtjW7AU22r2NKcfLJcXp96hkDWU3+XndOsUb+AQ9QhfzfCT2O+CNWT5Tw==}
 
@@ -4433,8 +4411,6 @@ snapshots:
   '@ionic/prettier-config@4.0.0(prettier@3.9.6)':
     dependencies:
       prettier: 3.9.6
-
-  '@ionic/swiftlint-config@2.0.0': {}
 
   '@ionic/utils-array@2.1.6':
     dependencies:
@@ -5916,15 +5892,6 @@ snapshots:
       js-yaml: 4.3.2
       parse-json: 5.2.0
       path-type: 4.0.0
-    optionalDependencies:
-      typescript: 6.0.3
-
-  cosmiconfig@9.0.2(typescript@6.0.3):
-    dependencies:
-      env-paths: 2.2.1
-      import-fresh: 3.3.1
-      js-yaml: 4.3.2
-      parse-json: 5.2.0
     optionalDependencies:
       typescript: 6.0.3
 
@@ -7793,15 +7760,6 @@ snapshots:
       supports-color: 7.2.0
 
   supports-preserve-symlinks-flag@1.0.0: {}
-
-  swiftlint@2.0.0(typescript@6.0.3):
-    dependencies:
-      '@ionic/utils-fs': 3.1.7
-      '@ionic/utils-subprocess': 3.0.1
-      cosmiconfig: 9.0.2(typescript@6.0.3)
-    transitivePeerDependencies:
-      - supports-color
-      - typescript
 
   symbol-tree@3.2.4: {}
 

@@ -154,7 +154,13 @@ final class EmojiTextFieldDelegateTests: XCTestCase {
     func testCloseButtonHiddenIsNotAddedToViewHierarchy() {
         let listener = CapturingListener()
         let options = EmojiCloseButtonOptions(size: "large", position: "right", hidden: true)
-        let container = EmojiKeyboardContainerViewController(listener: listener, closeButtonOptions: options, backdropOptions: defaultBackdropOptions, dismissOnBackdropTap: true, theme: "system")
+        let container = EmojiKeyboardContainerViewController(
+            listener: listener,
+            closeButtonOptions: options,
+            backdropOptions: defaultBackdropOptions,
+            dismissOnBackdropTap: true,
+            theme: "system"
+        )
 
         _ = container.view // force viewDidLoad
 
@@ -194,7 +200,13 @@ final class EmojiTextFieldDelegateTests: XCTestCase {
     func testBackdropTapGestureNotAddedWhenDisabledAndButtonVisible() {
         let listener = CapturingListener()
         let options = EmojiCloseButtonOptions(size: "large", position: "right", hidden: false)
-        let container = EmojiKeyboardContainerViewController(listener: listener, closeButtonOptions: options, backdropOptions: defaultBackdropOptions, dismissOnBackdropTap: false, theme: "system")
+        let container = EmojiKeyboardContainerViewController(
+            listener: listener,
+            closeButtonOptions: options,
+            backdropOptions: defaultBackdropOptions,
+            dismissOnBackdropTap: false,
+            theme: "system"
+        )
 
         _ = container.view // force viewDidLoad
 
@@ -206,7 +218,13 @@ final class EmojiTextFieldDelegateTests: XCTestCase {
         // keyboard by combining `hidden: true` with `dismissOnBackdropTap: false`.
         let listener = CapturingListener()
         let options = EmojiCloseButtonOptions(size: "large", position: "right", hidden: true)
-        let container = EmojiKeyboardContainerViewController(listener: listener, closeButtonOptions: options, backdropOptions: defaultBackdropOptions, dismissOnBackdropTap: false, theme: "system")
+        let container = EmojiKeyboardContainerViewController(
+            listener: listener,
+            closeButtonOptions: options,
+            backdropOptions: defaultBackdropOptions,
+            dismissOnBackdropTap: false,
+            theme: "system"
+        )
 
         _ = container.view // force viewDidLoad
 
