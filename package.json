@@ -22,7 +22,6 @@
     "@capacitor/ios": "catalog:",
     "@eslint/js": "10.0.1",
     "@ionic/prettier-config": "^4.0.0",
-    "@ionic/swiftlint-config": "^2.0.0",
     "@rollup/plugin-json": "^6.1.0",
     "@rollup/plugin-node-resolve": "^16.0.3",
     "@saithodev/semantic-release-backmerge": "^4.0.1",
@@ -37,7 +36,6 @@
     "jest-environment-jsdom": "^30.5.2",
     "rollup": "^4.69.2",
     "semantic-release": "^26.0.1",
-    "swiftlint": "^2.0.0",
     "ts-jest": "^29.4.15",
     "typescript": "^6.0.3",
     "typescript-eslint": "8.74.0"
@@ -81,13 +79,12 @@
     "test:ios:coverage": "node scripts/test-ios.js --coverage --result-bundle-path coverage/ios.xcresult && node scripts/xccov-to-cobertura.js --xcresult coverage/ios.xcresult --output coverage/ios-cobertura.xml",
     "eslint": "eslint \"src/**/*.ts\" \"test/**/*.ts\" \"example/**/*.ts\"",
     "clean": "rm -rf dist",
-    "swiftlint": "node-swiftlint",
+    "swiftlint": "swiftlint lint --config .swiftlint.yml --strict",
     "docgen": "docgen --api EmojiPickerPlugin --output-readme README.md --output-json dist/docs.json",
     "fmt": "pnpm run eslint --fix",
     "test:release": "node scripts/test-release-backmerge.mjs"
   },
   "name": "@independo/capacitor-emoji-picker",
-  "swiftlint": "@ionic/swiftlint-config",
   "license": "MIT",
   "keywords": [
     "capacitor",

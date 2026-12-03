@@ -21,7 +21,13 @@ final class DispatchingEmojiPickerPresenterTests: XCTestCase {
         let webFallbackPresenter = RecordingPresenter()
         let dispatcher = DispatchingEmojiPickerPresenter(nativePresenter: nativePresenter, webFallbackPresenter: webFallbackPresenter)
 
-        let options = EmojiPickerPresentOptions(presentation: "auto", closeButton: closeButton, backdrop: defaultBackdrop, dismissOnBackdropTap: true, theme: "system")
+        let options = EmojiPickerPresentOptions(
+            presentation: "auto",
+            closeButton: closeButton,
+            backdrop: defaultBackdrop,
+            dismissOnBackdropTap: true,
+            theme: "system"
+        )
         dispatcher.present(options: options) { _ in }
 
         XCTAssertEqual(nativePresenter.callCount, 1)
@@ -33,7 +39,13 @@ final class DispatchingEmojiPickerPresenterTests: XCTestCase {
         let webFallbackPresenter = RecordingPresenter()
         let dispatcher = DispatchingEmojiPickerPresenter(nativePresenter: nativePresenter, webFallbackPresenter: webFallbackPresenter)
 
-        let options = EmojiPickerPresentOptions(presentation: "web", closeButton: closeButton, backdrop: defaultBackdrop, dismissOnBackdropTap: true, theme: "system")
+        let options = EmojiPickerPresentOptions(
+            presentation: "web",
+            closeButton: closeButton,
+            backdrop: defaultBackdrop,
+            dismissOnBackdropTap: true,
+            theme: "system"
+        )
         dispatcher.present(options: options) { _ in }
 
         XCTAssertEqual(nativePresenter.callCount, 0)

@@ -61,20 +61,14 @@ final class NativeEmojiPickerPresenter: EmojiPickerPresenter {
         // from any thread, so there's no "no UI to touch" case to special-case around.
         DispatchQueue.main.async { [weak self] in
             self?.presentOnMainThread(
-                closeButton: options.closeButton,
-                backdrop: options.backdrop,
-                dismissOnBackdropTap: options.dismissOnBackdropTap,
-                theme: options.theme,
+                options: options,
                 completion: completion
             )
         }
     }
 
     private func presentOnMainThread(
-        closeButton: EmojiCloseButtonOptions,
-        backdrop: EmojiBackdropOptions,
-        dismissOnBackdropTap: Bool,
-        theme: String,
+        options: EmojiPickerPresentOptions,
         completion: @escaping (Result<EmojiPickerResult, EmojiPickerError>) -> Void
     ) {
         let host = hostViewControllerProvider()
@@ -95,10 +89,7 @@ final class NativeEmojiPickerPresenter: EmojiPickerPresenter {
         presentation.owner = self
         presentation.start(
             host: host,
-            closeButton: closeButton,
-            backdrop: backdrop,
-            dismissOnBackdropTap: dismissOnBackdropTap,
-            theme: theme,
+            options: options,
             factory: factory
         )
     }
@@ -119,18 +110,12 @@ final class NativeEmojiPickerPresenter: EmojiPickerPresenter {
 
         func start(
             host: UIViewController,
-            closeButton: EmojiCloseButtonOptions,
-            backdrop: EmojiBackdropOptions,
-            dismissOnBackdropTap: Bool,
-            theme: String,
+            options: EmojiPickerPresentOptions,
             factory: EmojiKeyboardPresentationFactory
         ) {
             let createdHandle = factory.create(
                 hostViewController: host,
-                closeButtonOptions: closeButton,
-                backdropOptions: backdrop,
-                dismissOnBackdropTap: dismissOnBackdropTap,
-                theme: theme,
+                options: options,
                 listener: self
             )
 

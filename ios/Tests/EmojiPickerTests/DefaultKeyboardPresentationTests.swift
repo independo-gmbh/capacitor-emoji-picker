@@ -12,7 +12,7 @@ private final class CapturingListener: EmojiKeyboardPresentationListener {
     func onUnavailable() { unavailableCount += 1 }
 }
 
-final class DefaultEmojiKeyboardPresentationFactoryTests: XCTestCase {
+final class DefaultKeyboardPresentationTests: XCTestCase {
     func testCreateReturnsAHandleAndPresentsTheContainer() {
         let host = UIViewController()
         let factory = DefaultEmojiKeyboardPresentationFactory()
@@ -20,10 +20,13 @@ final class DefaultEmojiKeyboardPresentationFactoryTests: XCTestCase {
 
         let handle = factory.create(
             hostViewController: host,
-            closeButtonOptions: defaultCloseButtonOptions,
-            backdropOptions: defaultBackdropOptions,
-            dismissOnBackdropTap: true,
-            theme: "system",
+            options: EmojiPickerPresentOptions(
+                presentation: "auto",
+                closeButton: defaultCloseButtonOptions,
+                backdrop: defaultBackdropOptions,
+                dismissOnBackdropTap: true,
+                theme: "system"
+            ),
             listener: listener
         )
 
