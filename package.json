@@ -83,7 +83,8 @@
     "clean": "rm -rf dist",
     "swiftlint": "node-swiftlint",
     "docgen": "docgen --api EmojiPickerPlugin --output-readme README.md --output-json dist/docs.json",
-    "fmt": "pnpm run eslint --fix"
+    "fmt": "pnpm run eslint --fix",
+    "test:release": "node scripts/test-release-backmerge.mjs"
   },
   "name": "@independo/capacitor-emoji-picker",
   "swiftlint": "@ionic/swiftlint-config",

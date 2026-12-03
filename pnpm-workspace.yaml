@@ -42,3 +42,6 @@ minimumReleaseAgeExclude:
   - source-map-js@1.2.2
   - glob@14.0.2
   - minimatch@11.0.1
+
+patchedDependencies:
+  '@saithodev/semantic-release-backmerge@4.0.1': patches/@saithodev__semantic-release-backmerge@4.0.1.patch

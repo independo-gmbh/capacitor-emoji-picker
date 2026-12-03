@@ -69,7 +69,7 @@ Run Jest unit tests for the web implementation.
 
 #### `pnpm test:web:coverage`
 
-Generate local coverage for the web tests (coverage is not uploaded in CI).
+Generate local coverage for the web tests (CI uploads coverage to Codecov).
 
 #### `pnpm test:android`
 
@@ -95,13 +95,26 @@ for setup and run instructions.
 
 ## Publishing
 
-There is a `prepublishOnly` hook in `package.json` which prepares the plugin before publishing, so all you need to do is
-run:
+Releases run through `.github/workflows/ci.yml` after all web, Android, iOS, and example checks pass.
+Open focused PRs into `dev`; promote `dev` to `main` with a release PR after its checks pass.
+Conventional Commits determine the version automatically: `dev` publishes prereleases and `main`
+publishes stable releases. Do not manually bump the version or publish from a local checkout.
 
-```shell
-pnpm publish
-```
+The publish job uses npm trusted publishing (OIDC). The npm package's trusted publisher must allow
+this repository and `ci.yml`; keep `id-token: write` on the job and use a current npm CLI.
+Do not set `registry-url` in setup-node or add a token that overrides OIDC authentication.
+`publishConfig.provenance` requests provenance for the public npm package.
 
-> **Note**: The [`files`](https://docs.npmjs.com/cli/v7/configuring-npm/package-json#files) array in `package.json`
-> specifies which files get published. If you rename files/directories or add files elsewhere, you may need to update
-> it.
+The build regenerates README API documentation before semantic-release. Release commits include
+`package.json`, `pnpm-lock.yaml`, and `README.md`; generated `dist/` and native build outputs stay
+untracked. The `prepublishOnly` hook builds again during npm publishing. Backmerge stashes any
+resulting tracked changes and merges `main` into `dev` without rewriting development history or
+restoring publish-time changes onto `dev`. A pnpm patch makes the backmerge plugin check out
+`origin/dev` before merging, preserving work added to dev during a release.
+Run `pnpm test:release` to exercise this with temporary Git repositories and a dirty README.
+
+After a release, verify the npm version, dist-tag and provenance, matching GitHub release/tag,
+release commit contents, and successful backmerge into `dev` in the publish job logs.
+
+The `files` array in `package.json` controls the published contents. Review `npm pack --dry-run`
+when changing packaged paths.

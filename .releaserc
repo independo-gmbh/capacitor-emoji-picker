@@ -185,7 +185,17 @@
         "npmPublish": true
       }
     ],
-    "@semantic-release/git",
+    [
+      "@semantic-release/git",
+      {
+        "assets": [
+          "package.json",
+          "pnpm-lock.yaml",
+          "README.md"
+        ],
+        "message": "chore(release): ${nextRelease.version} [skip ci]\n\n${nextRelease.notes}"
+      }
+    ],
     [
       "@semantic-release/github",
       {
@@ -201,7 +211,10 @@
             "from": "main",
             "to": "dev"
           }
-        ]
+        ],
+        "backmergeStrategy": "merge",
+        "clearWorkspace": true,
+        "restoreWorkspace": false
       }
     ]
   ]
