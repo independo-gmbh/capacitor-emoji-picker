@@ -18,12 +18,18 @@ catalogs:
     '@capacitor/docgen':
       specifier: ^0.3.1
       version: 0.3.1
+    '@capacitor/ios':
+      specifier: ^8.6.0
+      version: 8.6.3
 
 overrides:
   flatted@<=3.4.1: '>=3.4.2'
   uuid@<11.1.1: '>=11.1.1'
   glob@>=10.0.0 <14.0.0: ^14.0.4
   minimatch@>=7.0.0 <11.0.1: ^11.0.5
+
+patchedDependencies:
+  '@saithodev/semantic-release-backmerge@4.0.1': 518f72d9e02c3c46501d093b8f5679a27fb88e617a80c1d7d23b9e331f071f17
 
 importers:
 
@@ -65,7 +71,7 @@ importers:
         version: 16.0.3(rollup@4.68.3)
       '@saithodev/semantic-release-backmerge':
         specifier: ^4.0.1
-        version: 4.0.1(typescript@6.0.3)
+        version: 4.0.1(patch_hash=518f72d9e02c3c46501d093b8f5679a27fb88e617a80c1d7d23b9e331f071f17)(typescript@6.0.3)
       '@semantic-release/changelog':
         specifier: ^7.0.0
         version: 7.0.0(semantic-release@25.0.9(typescript@6.0.3))
@@ -5297,7 +5303,7 @@ snapshots:
   '@rollup/rollup-win32-x64-msvc@4.68.3':
     optional: true
 
-  '@saithodev/semantic-release-backmerge@4.0.1(typescript@6.0.3)':
+  '@saithodev/semantic-release-backmerge@4.0.1(patch_hash=518f72d9e02c3c46501d093b8f5679a27fb88e617a80c1d7d23b9e331f071f17)(typescript@6.0.3)':
     dependencies:
       '@semantic-release/error': 3.0.0
       aggregate-error: 3.1.0

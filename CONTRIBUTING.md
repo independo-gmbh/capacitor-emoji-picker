@@ -107,7 +107,9 @@ The build regenerates README API documentation before semantic-release. Release 
 `package.json`, `pnpm-lock.yaml`, and `README.md`; generated `dist/` and native build outputs stay
 untracked. The `prepublishOnly` hook builds again during npm publishing. Backmerge stashes any
 resulting tracked changes and merges `main` into `dev` without rewriting development history or
-restoring publish-time changes onto `dev`.
+restoring publish-time changes onto `dev`. A pnpm patch makes the backmerge plugin check out
+`origin/dev` before merging, preserving work added to dev during a release.
+Run `pnpm test:release` to exercise this with temporary Git repositories and a dirty README.
 
 After a release, verify the npm version, dist-tag and provenance, matching GitHub release/tag,
 release commit contents, and successful backmerge into `dev` in the publish job logs.

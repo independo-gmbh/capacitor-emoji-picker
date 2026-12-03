@@ -1,0 +1,13 @@
+diff --git a/dist/helpers/git.js b/dist/helpers/git.js
+index 8552a7419bb19b9951bc714a36adfd872b0bf4f7..a6be43b136108dd1f67b3427ca30b5216a19c832 100644
+--- a/dist/helpers/git.js
++++ b/dist/helpers/git.js
+@@ -114,7 +114,7 @@ export default class Git {
+      * @throws {Error} if the checkout failed.
+      */
+     async checkout(branch) {
+-        await this.runGitCommand(['checkout', '-B', branch], false);
++        await this.runGitCommand(['checkout', '-B', branch, 'origin/' + branch], false);
+     }
+     /**
+      * Get list of files that are tracked and modified

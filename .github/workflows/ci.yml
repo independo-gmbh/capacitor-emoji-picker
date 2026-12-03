@@ -49,6 +49,7 @@ jobs:
           cache-dependency-path: pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
       - run: pnpm run test:web
+      - run: pnpm run test:release
 
   test_android:
     runs-on: ubuntu-latest
