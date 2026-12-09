@@ -1,21 +1,9 @@
-# Add project specific ProGuard rules here.
-# You can control the set of applied configuration files using the
-# proguardFiles setting in build.gradle.
+# Consumer rules shipped with the plugin (applied to the app's R8 build).
 #
-# For more details, see
-#   http://developer.android.com/guide/developing/tools/proguard.html
-
-# If your project uses WebView with JS, uncomment the following
-# and specify the fully qualified class name to the JavaScript interface
-# class:
-#-keepclassmembers class fqcn.of.javascript.interface.for.webview {
-#   public *;
-#}
-
-# Uncomment this to preserve the line number information for
-# debugging stack traces.
-#-keepattributes SourceFile,LineNumberTable
-
-# If you keep the line number information, uncomment this to
-# hide the original source file name.
-#-renamesourcefileattribute SourceFile
+# EmojiPickerWebBridgeInterface is injected into the WebView with addJavascriptInterface as
+# `CapacitorEmojiPickerAndroidBridge`; the web picker reports its result by calling
+# `onWebResult` on it. Keep its @JavascriptInterface methods so R8 neither removes nor renames
+# them, otherwise `presentation: 'web'` never resolves in minified release builds.
+-keepclassmembers class app.independo.capacitoremojipicker.EmojiPickerWebBridgeInterface {
+    @android.webkit.JavascriptInterface <methods>;
+}

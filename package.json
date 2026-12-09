@@ -52,7 +52,8 @@
     "dist/",
     "IndependoCapacitorEmojiPicker.podspec",
     "ios/Sources",
-    "Package.swift"
+    "Package.swift",
+    "android/proguard-rules.pro"
   ],
   "author": "Independo GmbH",
   "types": "dist/esm/index.d.ts",
@@ -113,7 +114,7 @@
     }
   ],
   "peerDependencies": {
-    "@capacitor/core": ">=8.0.0"
+    "@capacitor/core": "^9.0.0"
   },
   "module": "dist/esm/index.js",
   "dependencies": {
