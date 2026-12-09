@@ -78,6 +78,15 @@ supports. Only the latest Capacitor major is supported.
 | 9.*             | 9                  | Active     |
 | 1.*             | 8                  | Deprecated |
 
+### Migrating from 1.x
+
+- Capacitor 9 is required (see [Requirements](#requirements)).
+- `NOT_IMPLEMENTED` is removed. A failed load of the web picker code or its dataset now rejects with
+  `WEB_UNAVAILABLE`.
+- Web errors now carry `error.code`, like native ones. `error.message` still equals the code on every platform.
+- On iOS and Android, `presentation: 'auto'` now falls back to the web picker when the native picker is
+  unavailable, as documented. Before, `present()` rejected with `NATIVE_UNAVAILABLE`.
+
 ## Usage
 
 ```typescript
@@ -168,10 +177,9 @@ is set), the `en` dataset, and the loader of any other locale you registered. Th
 lazy; `en` is now one more chunk in the same set.
 
 A web host that must open the picker offline for the first time has to precache these chunks (service worker)
-or prefetch them. Without them, a failed load of `emoji-picker-element` or of the dataset makes `present()`
-reject with `NOT_IMPLEMENTED`. A failed load of the web implementation chunk, or of the database module
-when `skinTone` is set, rejects with the underlying import error instead. Common setups (Angular service
-worker, Workbox, `vite-plugin-pwa`) already precache `*.js`. Native apps (Capacitor iOS and Android) serve
+or prefetch them. Without them, a failed load of any of these chunks makes `present()` reject with
+`WEB_UNAVAILABLE`. Common setups (Angular service worker, Workbox, `vite-plugin-pwa`) already precache
+`*.js`. Native apps (Capacitor iOS and Android) serve
 every chunk from the app bundle and are not affected.
 
 Behavior that can't be reliably simulated in automated tests (especially the iOS system emoji keyboard) has a
@@ -181,12 +189,26 @@ manual QA checklist: see [`docs/MANUAL_QA.md`](./docs/MANUAL_QA.md).
 
 ### Common error codes
 
-The plugin rejects with error codes; check `error.code` (native) or `error.message` (web).
+`present()` rejects with an error whose `code` (and `message`) is one of the codes below, on every platform.
+Compare against the exported `ErrorCodes`:
 
-| Code                  | Platform(s)       | Typical cause                                                                 |
-|------------------------|-------------------|--------------------------------------------------------------------------------|
-| `ALREADY_PRESENTING`   | iOS, Android, Web | `present()` called while a picker is already active.                          |
-| `NATIVE_UNAVAILABLE`   | iOS, Android      | The native picker UI could not be presented (e.g. no active Activity); triggers fallback to the web picker under `presentation: 'auto'`. |
+```ts
+import { EmojiPicker, ErrorCodes } from '@independo/capacitor-emoji-picker';
+
+try {
+    const { emoji } = await EmojiPicker.present();
+} catch (error) {
+    if ((error as { code?: string }).code === ErrorCodes.ALREADY_PRESENTING) {
+        // A picker is already open.
+    }
+}
+```
+
+| Code                 | Platform(s)       | Typical cause                                                                                   |
+|----------------------|-------------------|-------------------------------------------------------------------------------------------------|
+| `ALREADY_PRESENTING` | iOS, Android, Web | `present()` called while a picker is already active.                                            |
+| `WEB_UNAVAILABLE`    | iOS, Android, Web | The web picker code or its emoji dataset failed to load, or the native app's web bridge did not respond. Under `presentation: 'auto'` on iOS and Android, also when the web fallback after an unavailable native picker fails. |
+| `NATIVE_UNAVAILABLE` | iOS               | The plugin had not finished loading. Under `presentation: 'auto'`, an unavailable native picker falls back to the web picker instead of rejecting. |
 
 ---
 
