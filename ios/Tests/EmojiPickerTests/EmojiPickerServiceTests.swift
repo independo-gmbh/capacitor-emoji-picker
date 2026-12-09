@@ -62,4 +62,36 @@ final class EmojiPickerServiceTests: XCTestCase {
         presenter.capturedCompletion?(.success(EmojiPickerResult(emoji: nil)))
         wait(for: [expectation], timeout: 1)
     }
+
+    func testAutoFallbackKeepsTheServiceBusyUntilTheWebResult() {
+        let nativePresenter = PendingPresenter()
+        let webFallbackPresenter = PendingPresenter()
+        let service = EmojiPickerService(
+            presenter: DispatchingEmojiPickerPresenter(nativePresenter: nativePresenter, webFallbackPresenter: webFallbackPresenter)
+        )
+
+        var firstResults: [Result<EmojiPickerResult, EmojiPickerError>] = []
+        service.present(options: autoOptions) { firstResults.append($0) }
+        nativePresenter.capturedCompletion?(.failure(EmojiPickerError(code: ErrorCodes.nativeUnavailable)))
+        XCTAssertTrue(firstResults.isEmpty)
+
+        var secondErrorCode: String?
+        service.present(options: autoOptions) { result in
+            if case .failure(let error) = result { secondErrorCode = error.code }
+        }
+        XCTAssertEqual(secondErrorCode, ErrorCodes.alreadyPresenting)
+
+        webFallbackPresenter.capturedCompletion?(.success(EmojiPickerResult(emoji: "😀")))
+        if case .success(let result)? = firstResults.last {
+            XCTAssertEqual(result.emoji, "😀")
+        } else {
+            XCTFail("expected the web result, got \(firstResults)")
+        }
+
+        var thirdErrorCode: String?
+        service.present(options: autoOptions) { result in
+            if case .failure(let error) = result { thirdErrorCode = error.code }
+        }
+        XCTAssertNil(thirdErrorCode)
+    }
 }
