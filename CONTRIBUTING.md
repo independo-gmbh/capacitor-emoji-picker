@@ -111,7 +111,8 @@ for setup and run instructions.
 
 Capacitor 9's `cap sync` rewrites every plugin's `Package.swift` to the app's local `capacitor-ios` package. Because
 the example uses this plugin straight from the workspace, a sync in `example/` rewrites the repository's own
-`Package.swift`. Keep that change local: restore the file with `git checkout -- Package.swift` before committing.
+`Package.swift`. Keep that change local: restore the file with `git checkout -- Package.swift` before committing, and
+run `pnpm -C example exec cap sync` again before the next example iOS build.
 `test/packaging.test.ts` fails if the rewritten manifest is committed.
 
 ## Publishing

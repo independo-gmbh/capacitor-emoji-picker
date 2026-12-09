@@ -48,7 +48,7 @@ pnpm exec cap sync
 
 ### Requirements
 
-- Capacitor 9
+- Capacitor 9 (the Capacitor 9 CLI requires Node.js 24+)
 - iOS 16+; builds require Xcode 27+
 - Android minSdk 26+ (compileSdk 37); builds require Java 21 (recommended). `pnpm verify:android` requires a Java
   version supported by the bundled Gradle wrapper (currently Java 21–24, with Java 21 recommended).
