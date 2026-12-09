@@ -33,7 +33,7 @@ public class EmojiPicker: CAPPlugin, CAPBridgedPlugin {
             factory: DefaultEmojiKeyboardPresentationFactory()
         )
         let webFallbackPresenter = WebFallbackEmojiPickerPresenter(jsEvaluator: { [weak self] script, completion in
-            self?.bridge?.webView?.evaluateJavaScript(script) { _, _ in completion() }
+            self?.bridge?.webView?.evaluateJavaScript(script) { result, _ in completion(result) }
         })
         let handler = EmojiPickerScriptMessageHandler(presenter: webFallbackPresenter)
         scriptMessageHandler = handler
@@ -54,7 +54,7 @@ public class EmojiPicker: CAPPlugin, CAPBridgedPlugin {
     /// Presents the emoji picker.
     @objc func present(_ call: CAPPluginCall) {
         guard let service = service else {
-            call.reject(ErrorCodes.notImplemented, ErrorCodes.notImplemented)
+            call.reject(ErrorCodes.nativeUnavailable, ErrorCodes.nativeUnavailable)
             return
         }
 
@@ -63,7 +63,7 @@ public class EmojiPicker: CAPPlugin, CAPBridgedPlugin {
         let position = closeButtonObject?["position"] as? String ?? "right"
         let backdropObject = call.getObject("backdrop")
         let backdropColor = backdropObject?["color"] as? String ?? Self.defaultBackdropColor
-        let backdropBlur = backdropObject?["blur"] as? Int ?? 0
+        let backdropBlur = EmojiBackdropOptions.sanitizedBlur(backdropObject?["blur"])
         let theme = call.getString("theme") ?? "system"
         let options = EmojiPickerPresentOptions(
             presentation: call.getString("presentation") ?? "auto",

@@ -15,16 +15,22 @@ private let webOptions = EmojiPickerPresentOptions(
 /// Captures every script evaluated instead of touching a real `WKWebView`.
 private final class FakeJsEvaluator {
     var evaluated: [String] = []
-    var completions: [() -> Void] = []
+    var completions: [(Any?) -> Void] = []
 
-    func eval(_ script: String, _ completion: @escaping () -> Void) {
+    func eval(_ script: String, _ completion: @escaping (Any?) -> Void) {
         evaluated.append(script)
         completions.append(completion)
     }
 
-    /// Simulates the script at the given index having started executing in the webview.
+    /// Simulates the JS entry point at the given index acknowledging that it started.
     func fireEvalCompleted(_ index: Int) {
-        completions[index]()
+        completions[index](true)
+    }
+
+    /// Simulates the script at the given index finishing with `result`, as `evaluateJavaScript`
+    /// reports it (`nil` when the script threw).
+    func fireEvalCompleted(_ index: Int, result: Any?) {
+        completions[index](result)
     }
 }
 
@@ -76,7 +82,7 @@ final class WebFallbackEmojiPickerPresenterTests: XCTestCase {
         XCTAssertTrue(script.contains("\"position\":\"right\""))
         XCTAssertTrue(script.contains("\"hidden\":false"))
         XCTAssertTrue(script.contains("\"color\":\"#00000066\""))
-        XCTAssertTrue(script.contains("\"blur\":0"))
+        XCTAssertTrue(script.contains("\"blur\":0.0"))
         XCTAssertTrue(script.contains("\"theme\":\"system\""))
     }
 
@@ -126,14 +132,53 @@ final class WebFallbackEmojiPickerPresenterTests: XCTestCase {
         let expectation = expectation(description: "rejected")
         presenter.present(options: webOptions) { result in
             if case .failure(let error) = result {
-                XCTAssertEqual(error.code, ErrorCodes.notImplemented)
+                XCTAssertEqual(error.code, ErrorCodes.webUnavailable)
                 expectation.fulfill()
             }
         }
         flushMainQueue()
 
         let id = requestId(from: evaluator.evaluated[0])
-        presenter.handleBridgeMessage(requestId: id, emoji: nil, errorCode: ErrorCodes.notImplemented)
+        presenter.handleBridgeMessage(requestId: id, emoji: nil, errorCode: ErrorCodes.webUnavailable)
+
+        wait(for: [expectation], timeout: 1)
+    }
+
+    func testEncodesFractionalBlurUnchanged() {
+        let evaluator = FakeJsEvaluator()
+        let scheduler = FakeScheduler()
+        let presenter = WebFallbackEmojiPickerPresenter(jsEvaluator: evaluator.eval, scheduler: scheduler.schedule)
+        let options = EmojiPickerPresentOptions(
+            presentation: "web",
+            closeButton: webOptions.closeButton,
+            backdrop: EmojiBackdropOptions(color: "#00000066", blur: 8.5),
+            dismissOnBackdropTap: true,
+            theme: "system"
+        )
+
+        presenter.present(options: options) { _ in }
+        flushMainQueue()
+
+        XCTAssertTrue(evaluator.evaluated[0].contains("\"blur\":8.5"))
+    }
+
+    func testHandleBridgeMessageMapsAnUndocumentedErrorCodeToWebUnavailable() {
+        let evaluator = FakeJsEvaluator()
+        let scheduler = FakeScheduler()
+        let presenter = WebFallbackEmojiPickerPresenter(jsEvaluator: evaluator.eval, scheduler: scheduler.schedule)
+
+        let expectation = expectation(description: "rejected")
+        presenter.present(options: webOptions) { result in
+            if case .failure(let error) = result {
+                XCTAssertEqual(error.code, ErrorCodes.webUnavailable)
+                expectation.fulfill()
+            }
+        }
+        flushMainQueue()
+
+        // e.g. a web bundle built against 1.x, shipped to a 9.x binary through a live update.
+        let id = requestId(from: evaluator.evaluated[0])
+        presenter.handleBridgeMessage(requestId: id, emoji: nil, errorCode: "NOT_IMPLEMENTED")
 
         wait(for: [expectation], timeout: 1)
     }
@@ -159,7 +204,7 @@ final class WebFallbackEmojiPickerPresenterTests: XCTestCase {
         let expectation = expectation(description: "timed out")
         presenter.present(options: webOptions) { result in
             if case .failure(let error) = result {
-                XCTAssertEqual(error.code, ErrorCodes.notImplemented)
+                XCTAssertEqual(error.code, ErrorCodes.webUnavailable)
                 expectation.fulfill()
             }
         }
@@ -189,6 +234,40 @@ final class WebFallbackEmojiPickerPresenterTests: XCTestCase {
         // Even though the timeout would have fired by now in the old behavior, it must not -
         // simulating "the user took longer than the timeout to pick".
         scheduler.fire()
+    }
+
+    func testEvaluationThatThrowsRejectsWebUnavailableRightAway() {
+        let evaluator = FakeJsEvaluator()
+        let scheduler = FakeScheduler()
+        let presenter = WebFallbackEmojiPickerPresenter(jsEvaluator: evaluator.eval, scheduler: scheduler.schedule)
+
+        var errorCode: String?
+        presenter.present(options: webOptions) { result in
+            if case .failure(let error) = result { errorCode = error.code }
+        }
+        flushMainQueue()
+
+        // e.g. `__CapacitorEmojiPickerPresentWeb` is missing after a webview reload.
+        evaluator.fireEvalCompleted(0, result: nil)
+
+        XCTAssertEqual(errorCode, ErrorCodes.webUnavailable)
+    }
+
+    func testEvaluationWithoutStartAcknowledgementRejectsWebUnavailableRightAway() {
+        let evaluator = FakeJsEvaluator()
+        let scheduler = FakeScheduler()
+        let presenter = WebFallbackEmojiPickerPresenter(jsEvaluator: evaluator.eval, scheduler: scheduler.schedule)
+
+        var errorCode: String?
+        presenter.present(options: webOptions) { result in
+            if case .failure(let error) = result { errorCode = error.code }
+        }
+        flushMainQueue()
+
+        // The JS entry point exists but no return bridge can receive its result.
+        evaluator.fireEvalCompleted(0, result: false)
+
+        XCTAssertEqual(errorCode, ErrorCodes.webUnavailable)
     }
 
     func testResultStillResolvesAfterEvalCompletionCancelsTheTimeout() {
