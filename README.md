@@ -60,25 +60,8 @@ To bring up the system emoji keyboard, the plugin reads `UITextInputMode.activeI
 in the category `NSPrivacyAccessedAPICategoryActiveKeyboards`. The plugin collects no data and does no tracking, and
 the keyboard information never leaves the device.
 
-Plugin version 1.3.3 and later ship their own `PrivacyInfo.xcprivacy` for Swift Package Manager and CocoaPods, so apps
-need to declare nothing.
-
-On older versions, the plugin is compiled into the app binary without a manifest, and App Store Connect reports
-`ITMS-91053` unless the app declares the reason itself. Add this entry to `NSPrivacyAccessedAPITypes` in the app's
-own `PrivacyInfo.xcprivacy`:
-
-```xml
-<dict>
-	<key>NSPrivacyAccessedAPIType</key>
-	<string>NSPrivacyAccessedAPICategoryActiveKeyboards</string>
-	<key>NSPrivacyAccessedAPITypeReasons</key>
-	<array>
-		<string>54BD.1</string>
-	</array>
-</dict>
-```
-
-`54BD.1` covers reading the active keyboards to present the correct UI to the user.
+The plugin ships its own `PrivacyInfo.xcprivacy` for Swift Package Manager and CocoaPods. It declares the reason
+`54BD.1` (reading the active keyboards to present the correct UI to the user), so apps need to declare nothing.
 
 ### Compatibility
 
