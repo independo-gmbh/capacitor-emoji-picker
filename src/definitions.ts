@@ -20,6 +20,11 @@ export type EmojiPickerTheme = 'system' | 'light' | 'dark';
 export type EmojiPickerLocale = EmojiPickerLocaleCode | (string & {});
 
 /**
+ * Skin tone: `0` = none/default, `1`-`5` = light through dark.
+ */
+export type EmojiPickerSkinTone = 0 | 1 | 2 | 3 | 4 | 5;
+
+/**
  * Options for presenting the emoji picker.
  */
 export interface EmojiPickerOptions {
@@ -95,7 +100,7 @@ export interface EmojiPickerOptions {
      * only affects the very first render for a given locale/origin.
      * @default 0
      */
-    skinTone?: 0 | 1 | 2 | 3 | 4 | 5;
+    skinTone?: EmojiPickerSkinTone;
 }
 
 /**
