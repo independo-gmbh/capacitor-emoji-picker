@@ -3,7 +3,7 @@
 </p>
 <h3 align="center">Capacitor Emoji Picker for iOS, Android & Web</h3>
 <p align="center"><strong><code>@independo/capacitor-emoji-picker</code></strong></p>
-<p align="center">Emoji picker plugin for Capacitor 8 with native Android support, iOS system emoji keyboard integration, and a web fallback.</p>
+<p align="center">Emoji picker plugin for Capacitor 9 with native Android support, iOS system emoji keyboard integration, and a web fallback.</p>
 
 <p align="center">
   <img src="https://img.shields.io/maintenance/yes/2026" alt="Maintenance Badge: until 2026" />
@@ -20,7 +20,7 @@
 
 `@independo/capacitor-emoji-picker` is a Capacitor emoji picker plugin that brings a native emoji
 picker to Android, a Capacitor emoji keyboard experience via the iOS system emoji keyboard, and a
-web emoji picker fallback everywhere else — one API for Capacitor 8, Ionic, and any framework built
+web emoji picker fallback everywhere else — one API for Capacitor 9, Ionic, and any framework built
 on top of it (Angular, React, Vue, or vanilla JS/TS).
 
 Call `present()` and it resolves with the emoji the user selected: native/system UI first, with an
@@ -48,10 +48,15 @@ pnpm exec cap sync
 
 ### Requirements
 
-- Capacitor 8+
-- iOS 15+
-- Android minSdk 24+; builds require Java 21 (recommended). `pnpm verify:android` requires a Java version supported
-  by the bundled Gradle wrapper (currently Java 21–24, with Java 21 recommended).
+- Capacitor 9
+- iOS 16+; builds require Xcode 27+
+- Android minSdk 26+ (compileSdk 37); builds require Java 21 (recommended). `pnpm verify:android` requires a Java
+  version supported by the bundled Gradle wrapper (currently Java 21–24, with Java 21 recommended).
+- Web: a browser or WebView with ES2022 support. The distributed bundles (`dist/esm`, `dist/plugin.js`,
+  `dist/plugin.cjs.js`) contain ES2022 syntax and are not transpiled further; an app that targets older browsers
+  must transpile this package in its own build.
+
+For Capacitor 8, use plugin version 1.x. It is deprecated and gets no further releases.
 
 ### iOS privacy manifest
 
@@ -65,11 +70,13 @@ The plugin ships its own `PrivacyInfo.xcprivacy` for Swift Package Manager and C
 
 ### Compatibility
 
-Versioning follows Capacitor versioning. Major versions of the plugin are compatible with major versions of Capacitor.
+Versioning follows Capacitor versioning. From 9.0.0 on, each plugin major version matches the Capacitor major it
+supports. Only the latest Capacitor major is supported.
 
-| Plugin Version | Capacitor Version | Status |
-|-----------------|--------------------|--------|
-| 1.*             | 8                  | Active |
+| Plugin Version | Capacitor Version | Status     |
+|-----------------|--------------------|------------|
+| 9.*             | 9                  | Active     |
+| 1.*             | 8                  | Deprecated |
 
 ## Usage
 

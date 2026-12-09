@@ -25,8 +25,8 @@ This guide provides instructions for contributing to this Capacitor plugin.
 ### Prerequisites for platform testing
 
 - Java 21 (recommended) for Android unit tests and verification.
-- Android SDK for `pnpm test:android` or `pnpm verify:android`.
-- Xcode + CocoaPods for `pnpm test:ios` or `pnpm verify:ios`.
+- Android SDK with platform 37 for `pnpm test:android` or `pnpm verify:android`.
+- Xcode 27+ for `pnpm test:ios` or `pnpm verify:ios` (Swift Package Manager; CocoaPods is not needed).
 
 ### Scripts
 
@@ -108,6 +108,11 @@ working directory. Requires network access for `npm install`, plus JDK 21 and An
 
 The example app in `example/` is used for manual validation across platforms. See [./example/README.md](./example/README.md)
 for setup and run instructions.
+
+Capacitor 9's `cap sync` rewrites every plugin's `Package.swift` to the app's local `capacitor-ios` package. Because
+the example uses this plugin straight from the workspace, a sync in `example/` rewrites the repository's own
+`Package.swift`. Keep that change local: restore the file with `git checkout -- Package.swift` before committing.
+`test/packaging.test.ts` fails if the rewritten manifest is committed.
 
 ## Publishing
 
