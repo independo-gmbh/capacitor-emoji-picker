@@ -25,6 +25,16 @@ export type EmojiPickerLocale = EmojiPickerLocaleCode | (string & {});
 export type EmojiPickerSkinTone = 0 | 1 | 2 | 3 | 4 | 5;
 
 /**
+ * Error code `present()` rejects with, as `error.code` (and `error.message`) on every platform.
+ *
+ * `ALREADY_PRESENTING`: `present()` was called while a picker was already active.
+ * `NATIVE_UNAVAILABLE`: the native picker could not be presented.
+ * `WEB_UNAVAILABLE`: the web picker code or its emoji dataset failed to load, or the native app's
+ * web bridge did not respond.
+ */
+export type EmojiPickerErrorCode = 'ALREADY_PRESENTING' | 'NATIVE_UNAVAILABLE' | 'WEB_UNAVAILABLE';
+
+/**
  * Options for presenting the emoji picker.
  */
 export interface EmojiPickerOptions {
@@ -174,7 +184,8 @@ export interface EmojiPickerPlugin {
      *
      * @param options The options for the presentation.
      * @returns A promise that resolves to an EmojiPickerResult.
-     * @throws Error with code `ALREADY_PRESENTING` if a picker is already active.
+     * @throws An error whose `code` is an `EmojiPickerErrorCode`: `ALREADY_PRESENTING` if a picker is
+     * already active, `NATIVE_UNAVAILABLE` or `WEB_UNAVAILABLE` if no picker could be presented.
      */
     present(options?: EmojiPickerOptions): Promise<EmojiPickerResult>;
 }

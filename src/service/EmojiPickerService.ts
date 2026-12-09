@@ -1,4 +1,4 @@
-import { ErrorCodes } from '../core/error-codes';
+import { createEmojiPickerError, ErrorCodes } from '../core/error-codes';
 import type { EmojiPickerOptions, EmojiPickerResult } from '../definitions';
 
 /** Platform abstraction used by the service layer. */
@@ -21,7 +21,7 @@ export class EmojiPickerService {
     /** Presents the picker, rejecting a second concurrent call instead of overlapping pickers. */
     public async present(options?: EmojiPickerOptions): Promise<EmojiPickerResult> {
         if (this.isPresenting) {
-            throw new Error(ErrorCodes.ALREADY_PRESENTING);
+            throw createEmojiPickerError(ErrorCodes.ALREADY_PRESENTING);
         }
 
         this.isPresenting = true;

@@ -1,4 +1,4 @@
-import { ErrorCodes } from '../../core/error-codes';
+import { createEmojiPickerError, ErrorCodes } from '../../core/error-codes';
 import type {
     EmojiPickerBackdropOptions,
     EmojiPickerCloseButtonOptions,
@@ -13,6 +13,12 @@ import { getEmojiDataSourceUrl } from './emoji-data-source';
 export interface EmojiPickerElement extends HTMLElement {
     dataSource: string;
     locale: string;
+    /**
+     * The element's emoji database. `emoji-picker-element` catches a failed `ready()` itself and
+     * only shows an error message, so the presenter watches it to reject instead. Optional so
+     * test doubles can leave it out.
+     */
+    readonly database?: { ready(): Promise<void> };
 }
 
 /** What the picker element is created with. */
@@ -33,7 +39,7 @@ async function defaultCreatePickerElement(props: EmojiPickerElementProps): Promi
     try {
         await import('emoji-picker-element');
     } catch {
-        throw new Error(ErrorCodes.NOT_IMPLEMENTED);
+        throw createEmojiPickerError(ErrorCodes.WEB_UNAVAILABLE);
     }
     const picker = document.createElement('emoji-picker') as unknown as EmojiPickerElement;
     picker.dataSource = props.dataSource;
@@ -301,12 +307,16 @@ export class WebEmojiPickerPresenter {
             // IndexedDB database and overwrite its cached copy.
             ({ locale, url: dataSource } = await this.getDataSourceUrl(locale));
         } catch {
-            throw new Error(ErrorCodes.NOT_IMPLEMENTED);
+            throw createEmojiPickerError(ErrorCodes.WEB_UNAVAILABLE);
         }
 
         if (options.skinTone !== undefined) {
             // Seeded before the element is created so its initial render already reflects it.
-            await this.seedSkinTone(locale, options.skinTone, dataSource);
+            try {
+                await this.seedSkinTone(locale, options.skinTone, dataSource);
+            } catch {
+                throw createEmojiPickerError(ErrorCodes.WEB_UNAVAILABLE);
+            }
         }
 
         let picker: EmojiPickerElement;
@@ -316,7 +326,7 @@ export class WebEmojiPickerPresenter {
             picker.locale = locale;
             picker.classList.add(resolvedTheme);
         } catch {
-            throw new Error(ErrorCodes.NOT_IMPLEMENTED);
+            throw createEmojiPickerError(ErrorCodes.WEB_UNAVAILABLE);
         }
 
         ensureSheetStylesInjected();
@@ -345,8 +355,10 @@ export class WebEmojiPickerPresenter {
             picker.style.borderTop = '1px solid rgba(127, 127, 127, 0.3)';
         }
 
-        return new Promise<EmojiPickerResult>((resolve) => {
+        return new Promise<EmojiPickerResult>((resolve, reject) => {
             let settled = false;
+            /** Set when the sheet closes because it cannot work, not because the user closed it. */
+            let failure: unknown;
             let pointerDownOnDialog = false;
 
             const previouslyFocusedElement = document.activeElement as HTMLElement | null;
@@ -362,7 +374,11 @@ export class WebEmojiPickerPresenter {
                     previouslyFocusedElement.focus?.();
                 }
 
-                resolve(result);
+                if (failure !== undefined) {
+                    reject(failure);
+                } else {
+                    resolve(result);
+                }
             };
 
             const settle = (result: EmojiPickerResult) => {
@@ -385,6 +401,14 @@ export class WebEmojiPickerPresenter {
                 } else {
                     setTimeout(() => finish(result), ANIMATION_MS);
                 }
+            };
+
+            const fail = (error: unknown) => {
+                if (settled) {
+                    return;
+                }
+                failure = error;
+                settle({ emoji: null });
             };
 
             const onEmojiClick = (event: CustomEvent<{ unicode?: string }>) => {
@@ -445,6 +469,11 @@ export class WebEmojiPickerPresenter {
             document.body.appendChild(dialog);
             document.body.style.overflow = 'hidden';
             dialog.showModal();
+
+            // The dataset is read into IndexedDB only now. If that fails (IndexedDB unavailable, the
+            // `data:` URL blocked by CSP), the picker would show an error with nothing to select.
+            // `ready()` does not wait for the background freshness check of a cached dataset.
+            picker.database?.ready().catch(() => fail(createEmojiPickerError(ErrorCodes.WEB_UNAVAILABLE)));
 
             requestAnimationFrame(() => {
                 dialog.setAttribute('data-state', 'open');

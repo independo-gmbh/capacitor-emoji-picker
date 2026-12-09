@@ -28,7 +28,10 @@ describe('EmojiPickerService', () => {
         const service = new EmojiPickerService(platform);
 
         const first = service.present();
-        await expect(service.present()).rejects.toThrow(ErrorCodes.ALREADY_PRESENTING);
+        await expect(service.present()).rejects.toMatchObject({
+            code: ErrorCodes.ALREADY_PRESENTING,
+            message: ErrorCodes.ALREADY_PRESENTING,
+        });
 
         platform.resolveLatest({ emoji: '😀' });
         await expect(first).resolves.toEqual({ emoji: '😀' });
@@ -52,8 +55,8 @@ describe('EmojiPickerService', () => {
         const service = new EmojiPickerService(platform);
 
         const first = service.present();
-        platform.rejectLatest(new Error(ErrorCodes.NOT_IMPLEMENTED));
-        await expect(first).rejects.toThrow(ErrorCodes.NOT_IMPLEMENTED);
+        platform.rejectLatest(new Error(ErrorCodes.WEB_UNAVAILABLE));
+        await expect(first).rejects.toThrow(ErrorCodes.WEB_UNAVAILABLE);
 
         const second = service.present();
         platform.resolveLatest({ emoji: '🎉' });
@@ -65,7 +68,7 @@ describe('EmojiPickerService', () => {
         const service = new EmojiPickerService(platform);
 
         const first = service.present();
-        platform.rejectLatest(new Error(ErrorCodes.NOT_IMPLEMENTED));
-        await expect(first).rejects.toThrow(ErrorCodes.NOT_IMPLEMENTED);
+        platform.rejectLatest(new Error(ErrorCodes.WEB_UNAVAILABLE));
+        await expect(first).rejects.toThrow(ErrorCodes.WEB_UNAVAILABLE);
     });
 });

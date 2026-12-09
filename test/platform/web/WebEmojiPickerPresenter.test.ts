@@ -289,12 +289,59 @@ describe('WebEmojiPickerPresenter', () => {
         expect(document.activeElement).toBe(trigger);
     });
 
-    it('rejects with NOT_IMPLEMENTED when createPickerElement fails', async () => {
+    it('rejects with WEB_UNAVAILABLE when createPickerElement fails', async () => {
         const presenter = new WebEmojiPickerPresenter({
             createPickerElement: () => Promise.reject(new Error('chunk load failed')),
         });
 
-        await expect(presenter.present()).rejects.toThrow(ErrorCodes.NOT_IMPLEMENTED);
+        await expect(presenter.present()).rejects.toMatchObject({ code: ErrorCodes.WEB_UNAVAILABLE });
+    });
+
+    it('rejects with WEB_UNAVAILABLE and closes the sheet when the emoji database fails to load', async () => {
+        const picker = Object.assign(createFakePicker(), {
+            database: { ready: () => Promise.reject(new Error('IndexedDB unavailable')) },
+        });
+        const presenter = new WebEmojiPickerPresenter({ createPickerElement: () => Promise.resolve(picker) });
+
+        const resultPromise = presenter.present();
+        const outcome = expect(resultPromise).rejects.toMatchObject({ code: ErrorCodes.WEB_UNAVAILABLE });
+        await flush();
+        await advancePastCloseAnimation();
+
+        await outcome;
+        expect(dialogCount()).toBe(0);
+    });
+
+    it('keeps the sheet open while the emoji database loads successfully', async () => {
+        const picker = Object.assign(createFakePicker(), { database: { ready: () => Promise.resolve() } });
+        const presenter = new WebEmojiPickerPresenter({ createPickerElement: () => Promise.resolve(picker) });
+
+        const resultPromise = presenter.present();
+        await flush();
+        await advancePastCloseAnimation();
+
+        expect(document.querySelector('dialog')).not.toBeNull();
+        picker.dispatchEvent(new CustomEvent('emoji-click', { detail: { unicode: '😀' } }));
+        await advancePastCloseAnimation();
+        await expect(resultPromise).resolves.toEqual({ emoji: '😀' });
+    });
+
+    it('rejects with WEB_UNAVAILABLE when the data source fails to load', async () => {
+        const presenter = new WebEmojiPickerPresenter({
+            createPickerElement: () => Promise.resolve(createFakePicker()),
+            getDataSourceUrl: () => Promise.reject(new Error('dataset chunk failed')),
+        });
+
+        await expect(presenter.present()).rejects.toMatchObject({ code: ErrorCodes.WEB_UNAVAILABLE });
+    });
+
+    it('rejects with WEB_UNAVAILABLE when seeding the skin tone fails', async () => {
+        const presenter = new WebEmojiPickerPresenter({
+            createPickerElement: () => Promise.resolve(createFakePicker()),
+            seedSkinTone: () => Promise.reject(new Error('database chunk failed')),
+        });
+
+        await expect(presenter.present({ skinTone: 2 })).rejects.toMatchObject({ code: ErrorCodes.WEB_UNAVAILABLE });
     });
 
     it('requires pointerdown and click to both originate on the dialog before dismissing', async () => {
