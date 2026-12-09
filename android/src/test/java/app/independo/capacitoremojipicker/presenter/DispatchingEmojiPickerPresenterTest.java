@@ -6,6 +6,7 @@ import static org.junit.Assert.assertSame;
 import app.independo.capacitoremojipicker.core.EmojiBackdropOptions;
 import app.independo.capacitoremojipicker.core.EmojiCloseButtonOptions;
 import app.independo.capacitoremojipicker.core.EmojiPickerCallback;
+import app.independo.capacitoremojipicker.core.EmojiPickerPresentOptions;
 import app.independo.capacitoremojipicker.core.EmojiPickerResult;
 import org.junit.Test;
 
@@ -16,15 +17,8 @@ public class DispatchingEmojiPickerPresenterTest {
         int callCount;
 
         @Override
-        public void present(
-            String presentation,
-            boolean dismissOnBackdropTap,
-            EmojiCloseButtonOptions closeButton,
-            EmojiBackdropOptions backdrop,
-            String theme,
-            EmojiPickerCallback callback
-        ) {
-            lastPresentation = presentation;
+        public void present(EmojiPickerPresentOptions options, EmojiPickerCallback callback) {
+            lastPresentation = options.presentation;
             callCount++;
             callback.onResult(new EmojiPickerResult(null));
         }
@@ -36,7 +30,7 @@ public class DispatchingEmojiPickerPresenterTest {
         RecordingPresenter webFallbackPresenter = new RecordingPresenter();
         DispatchingEmojiPickerPresenter dispatcher = new DispatchingEmojiPickerPresenter(nativePresenter, webFallbackPresenter);
 
-        dispatcher.present("auto", true, null, null, "system", new EmojiPickerCallback() {
+        dispatcher.present(new EmojiPickerPresentOptions("auto", null, null, true, "system"), new EmojiPickerCallback() {
             @Override
             public void onResult(EmojiPickerResult result) {}
 
@@ -54,7 +48,7 @@ public class DispatchingEmojiPickerPresenterTest {
         RecordingPresenter webFallbackPresenter = new RecordingPresenter();
         DispatchingEmojiPickerPresenter dispatcher = new DispatchingEmojiPickerPresenter(nativePresenter, webFallbackPresenter);
 
-        dispatcher.present("web", true, null, null, "system", new EmojiPickerCallback() {
+        dispatcher.present(new EmojiPickerPresentOptions("web", null, null, true, "system"), new EmojiPickerCallback() {
             @Override
             public void onResult(EmojiPickerResult result) {}
 

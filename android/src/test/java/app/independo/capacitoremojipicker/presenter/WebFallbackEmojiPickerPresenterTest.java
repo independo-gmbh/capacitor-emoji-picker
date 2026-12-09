@@ -12,6 +12,7 @@ import androidx.lifecycle.LifecycleOwner;
 import app.independo.capacitoremojipicker.core.EmojiBackdropOptions;
 import app.independo.capacitoremojipicker.core.EmojiCloseButtonOptions;
 import app.independo.capacitoremojipicker.core.EmojiPickerCallback;
+import app.independo.capacitoremojipicker.core.EmojiPickerPresentOptions;
 import app.independo.capacitoremojipicker.core.EmojiPickerResult;
 import app.independo.capacitoremojipicker.core.ErrorCodes;
 import java.util.ArrayList;
@@ -133,7 +134,7 @@ public class WebFallbackEmojiPickerPresenterTest {
         WebFallbackEmojiPickerPresenter presenter =
             new WebFallbackEmojiPickerPresenter(evaluator, () -> null, new FakeScheduler(), SYNCHRONOUS_UI_THREAD_DISPATCHER);
 
-        presenter.present("web", true, CLOSE_BUTTON, BACKDROP, "system", new CapturingCallback());
+        presenter.present(new EmojiPickerPresentOptions("web", CLOSE_BUTTON, BACKDROP, true, "system"), new CapturingCallback());
 
         assertEquals(1, evaluator.evaluated.size());
         String js = evaluator.evaluated.get(0);
@@ -153,7 +154,7 @@ public class WebFallbackEmojiPickerPresenterTest {
         WebFallbackEmojiPickerPresenter presenter =
             new WebFallbackEmojiPickerPresenter(evaluator, () -> null, new FakeScheduler(), SYNCHRONOUS_UI_THREAD_DISPATCHER);
 
-        presenter.present("web", true, CLOSE_BUTTON, BACKDROP, "dark", new CapturingCallback());
+        presenter.present(new EmojiPickerPresentOptions("web", CLOSE_BUTTON, BACKDROP, true, "dark"), new CapturingCallback());
 
         assertTrue(evaluator.evaluated.get(0).contains("\"theme\":\"dark\""));
     }
@@ -165,7 +166,7 @@ public class WebFallbackEmojiPickerPresenterTest {
             new WebFallbackEmojiPickerPresenter(evaluator, () -> null, new FakeScheduler(), SYNCHRONOUS_UI_THREAD_DISPATCHER);
         CapturingCallback callback = new CapturingCallback();
 
-        presenter.present("web", true, CLOSE_BUTTON, BACKDROP, "system", callback);
+        presenter.present(new EmojiPickerPresentOptions("web", CLOSE_BUTTON, BACKDROP, true, "system"), callback);
         String js = evaluator.evaluated.get(0);
         String requestId = js.substring(js.indexOf("('") + 2, js.indexOf("',"));
 
@@ -182,7 +183,7 @@ public class WebFallbackEmojiPickerPresenterTest {
             new WebFallbackEmojiPickerPresenter(evaluator, () -> null, new FakeScheduler(), SYNCHRONOUS_UI_THREAD_DISPATCHER);
         CapturingCallback callback = new CapturingCallback();
 
-        presenter.present("web", true, CLOSE_BUTTON, BACKDROP, "system", callback);
+        presenter.present(new EmojiPickerPresentOptions("web", CLOSE_BUTTON, BACKDROP, true, "system"), callback);
         String js = evaluator.evaluated.get(0);
         String requestId = js.substring(js.indexOf("('") + 2, js.indexOf("',"));
 
@@ -198,7 +199,7 @@ public class WebFallbackEmojiPickerPresenterTest {
             new WebFallbackEmojiPickerPresenter(evaluator, () -> null, new FakeScheduler(), SYNCHRONOUS_UI_THREAD_DISPATCHER);
         CapturingCallback callback = new CapturingCallback();
 
-        presenter.present("web", true, CLOSE_BUTTON, BACKDROP, "system", callback);
+        presenter.present(new EmojiPickerPresentOptions("web", CLOSE_BUTTON, BACKDROP, true, "system"), callback);
         presenter.onWebResult("some-other-request-id", "😀", null);
 
         assertEquals(0, callback.callCount);
@@ -211,7 +212,7 @@ public class WebFallbackEmojiPickerPresenterTest {
         WebFallbackEmojiPickerPresenter presenter = new WebFallbackEmojiPickerPresenter(evaluator, () -> null, scheduler, SYNCHRONOUS_UI_THREAD_DISPATCHER);
         CapturingCallback callback = new CapturingCallback();
 
-        presenter.present("web", true, CLOSE_BUTTON, BACKDROP, "system", callback);
+        presenter.present(new EmojiPickerPresentOptions("web", CLOSE_BUTTON, BACKDROP, true, "system"), callback);
         String js = evaluator.evaluated.get(0);
         String requestId = js.substring(js.indexOf("('") + 2, js.indexOf("',"));
 
@@ -234,7 +235,7 @@ public class WebFallbackEmojiPickerPresenterTest {
         WebFallbackEmojiPickerPresenter presenter = new WebFallbackEmojiPickerPresenter(evaluator, () -> null, scheduler, SYNCHRONOUS_UI_THREAD_DISPATCHER);
         CapturingCallback callback = new CapturingCallback();
 
-        presenter.present("web", true, CLOSE_BUTTON, BACKDROP, "system", callback);
+        presenter.present(new EmojiPickerPresentOptions("web", CLOSE_BUTTON, BACKDROP, true, "system"), callback);
 
         evaluator.fireEvalCompleted(0);
 
@@ -254,7 +255,7 @@ public class WebFallbackEmojiPickerPresenterTest {
         WebFallbackEmojiPickerPresenter presenter = new WebFallbackEmojiPickerPresenter(evaluator, () -> null, scheduler, SYNCHRONOUS_UI_THREAD_DISPATCHER);
         CapturingCallback callback = new CapturingCallback();
 
-        presenter.present("web", true, CLOSE_BUTTON, BACKDROP, "system", callback);
+        presenter.present(new EmojiPickerPresentOptions("web", CLOSE_BUTTON, BACKDROP, true, "system"), callback);
         String js = evaluator.evaluated.get(0);
         String requestId = js.substring(js.indexOf("('") + 2, js.indexOf("',"));
 
@@ -275,7 +276,7 @@ public class WebFallbackEmojiPickerPresenterTest {
         WebFallbackEmojiPickerPresenter presenter = new WebFallbackEmojiPickerPresenter(evaluator, () -> null, scheduler, SYNCHRONOUS_UI_THREAD_DISPATCHER);
         CapturingCallback callback = new CapturingCallback();
 
-        presenter.present("web", true, CLOSE_BUTTON, BACKDROP, "system", callback);
+        presenter.present(new EmojiPickerPresentOptions("web", CLOSE_BUTTON, BACKDROP, true, "system"), callback);
         String js = evaluator.evaluated.get(0);
         String requestId = js.substring(js.indexOf("('") + 2, js.indexOf("',"));
 
@@ -291,7 +292,7 @@ public class WebFallbackEmojiPickerPresenterTest {
             new WebFallbackEmojiPickerPresenter(evaluator, () -> null, new FakeScheduler(), SYNCHRONOUS_UI_THREAD_DISPATCHER);
         CapturingCallback callback = new CapturingCallback();
 
-        presenter.present("web", true, CLOSE_BUTTON, BACKDROP, "system", callback);
+        presenter.present(new EmojiPickerPresentOptions("web", CLOSE_BUTTON, BACKDROP, true, "system"), callback);
         String js = evaluator.evaluated.get(0);
         String requestId = js.substring(js.indexOf("('") + 2, js.indexOf("',"));
 
@@ -310,7 +311,7 @@ public class WebFallbackEmojiPickerPresenterTest {
             new WebFallbackEmojiPickerPresenter(evaluator, () -> activity, new FakeScheduler(), SYNCHRONOUS_UI_THREAD_DISPATCHER);
         CapturingCallback callback = new CapturingCallback();
 
-        presenter.present("web", true, CLOSE_BUTTON, BACKDROP, "system", callback);
+        presenter.present(new EmojiPickerPresentOptions("web", CLOSE_BUTTON, BACKDROP, true, "system"), callback);
         ((FakeLifecycle) activity.getLifecycle()).firePause(activity);
 
         assertEquals(1, callback.callCount);
@@ -326,7 +327,7 @@ public class WebFallbackEmojiPickerPresenterTest {
             new WebFallbackEmojiPickerPresenter(evaluator, () -> activity, new FakeScheduler(), SYNCHRONOUS_UI_THREAD_DISPATCHER);
         CapturingCallback callback = new CapturingCallback();
 
-        presenter.present("web", true, CLOSE_BUTTON, BACKDROP, "system", callback);
+        presenter.present(new EmojiPickerPresentOptions("web", CLOSE_BUTTON, BACKDROP, true, "system"), callback);
         ((FakeLifecycle) activity.getLifecycle()).fireDestroy(activity);
 
         assertEquals(1, callback.callCount);

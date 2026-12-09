@@ -4,6 +4,7 @@ import android.webkit.ValueCallback;
 import app.independo.capacitoremojipicker.core.EmojiBackdropOptions;
 import app.independo.capacitoremojipicker.core.EmojiCloseButtonOptions;
 import app.independo.capacitoremojipicker.core.EmojiPickerCallback;
+import app.independo.capacitoremojipicker.core.EmojiPickerPresentOptions;
 import app.independo.capacitoremojipicker.core.EmojiPickerResult;
 import app.independo.capacitoremojipicker.presenter.DefaultEmojiPickerDialogFactory;
 import app.independo.capacitoremojipicker.presenter.DispatchingEmojiPickerPresenter;
@@ -73,12 +74,15 @@ public class EmojiPicker extends Plugin {
             backdropObject != null ? backdropObject.optInt("blur", 0) : 0
         );
         String theme = call.getString("theme", "system");
-        service.present(
+        EmojiPickerPresentOptions options = new EmojiPickerPresentOptions(
             presentation,
-            dismissOnBackdropTap,
             closeButton,
             backdrop,
-            VALID_THEMES.contains(theme) ? theme : "system",
+            dismissOnBackdropTap,
+            VALID_THEMES.contains(theme) ? theme : "system"
+        );
+        service.present(
+            options,
             new EmojiPickerCallback() {
                 @Override
                 public void onResult(EmojiPickerResult result) {

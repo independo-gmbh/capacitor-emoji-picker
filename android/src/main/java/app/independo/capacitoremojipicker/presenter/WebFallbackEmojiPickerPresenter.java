@@ -8,6 +8,7 @@ import androidx.lifecycle.LifecycleOwner;
 import app.independo.capacitoremojipicker.core.EmojiBackdropOptions;
 import app.independo.capacitoremojipicker.core.EmojiCloseButtonOptions;
 import app.independo.capacitoremojipicker.core.EmojiPickerCallback;
+import app.independo.capacitoremojipicker.core.EmojiPickerPresentOptions;
 import app.independo.capacitoremojipicker.core.EmojiPickerResult;
 import app.independo.capacitoremojipicker.core.ErrorCodes;
 import java.util.HashMap;
@@ -111,29 +112,15 @@ public class WebFallbackEmojiPickerPresenter implements EmojiPickerPresenter {
     }
 
     @Override
-    public void present(
-        String presentation,
-        boolean dismissOnBackdropTap,
-        EmojiCloseButtonOptions closeButton,
-        EmojiBackdropOptions backdrop,
-        String theme,
-        EmojiPickerCallback callback
-    ) {
+    public void present(EmojiPickerPresentOptions options, EmojiPickerCallback callback) {
         Activity activity = activityProvider.get();
         uiThreadDispatcher.runOnUiThread(
             activity,
-            () -> presentOnUiThread(activity, dismissOnBackdropTap, closeButton, backdrop, theme, callback)
+            () -> presentOnUiThread(activity, options, callback)
         );
     }
 
-    private void presentOnUiThread(
-        Activity activity,
-        boolean dismissOnBackdropTap,
-        EmojiCloseButtonOptions closeButton,
-        EmojiBackdropOptions backdrop,
-        String theme,
-        EmojiPickerCallback callback
-    ) {
+    private void presentOnUiThread(Activity activity, EmojiPickerPresentOptions options, EmojiPickerCallback callback) {
         String requestId = UUID.randomUUID().toString();
 
         // Genuine timeout - i.e. the eval-completion callback below never fired at all (extremely
@@ -172,7 +159,7 @@ public class WebFallbackEmojiPickerPresenter implements EmojiPickerPresenter {
         // stays pending for the real result reported later via onWebResult.
         jsEvaluator.eval(
             "window.__CapacitorEmojiPickerPresentWeb('" + requestId + "', '"
-                + encodeOptionsBase64Free(dismissOnBackdropTap, closeButton, backdrop, theme) + "')",
+                + encodeOptionsBase64Free(options) + "')",
             () -> scheduler.cancel(timeoutRunnable)
         );
     }
@@ -212,24 +199,19 @@ public class WebFallbackEmojiPickerPresenter implements EmojiPickerPresenter {
      * `org.json`/`android.util.Base64` throwing under the mockable `android.jar` in plain JUnit
      * unit tests (see the plan's Global Constraints).
      */
-    private static String encodeOptionsBase64Free(
-        boolean dismissOnBackdropTap,
-        EmojiCloseButtonOptions closeButton,
-        EmojiBackdropOptions backdrop,
-        String theme
-    ) {
+    private static String encodeOptionsBase64Free(EmojiPickerPresentOptions options) {
         return "{"
-            + "\"dismissOnBackdropTap\":" + dismissOnBackdropTap + ","
+            + "\"dismissOnBackdropTap\":" + options.dismissOnBackdropTap + ","
             + "\"closeButton\":{"
-            + "\"size\":\"" + closeButton.size + "\","
-            + "\"position\":\"" + closeButton.position + "\","
-            + "\"hidden\":" + closeButton.hidden
+            + "\"size\":\"" + options.closeButton.size + "\","
+            + "\"position\":\"" + options.closeButton.position + "\","
+            + "\"hidden\":" + options.closeButton.hidden
             + "},"
             + "\"backdrop\":{"
-            + "\"color\":\"" + backdrop.color + "\","
-            + "\"blur\":" + backdrop.blur
+            + "\"color\":\"" + options.backdrop.color + "\","
+            + "\"blur\":" + options.backdrop.blur
             + "},"
-            + "\"theme\":\"" + theme + "\""
+            + "\"theme\":\"" + options.theme + "\""
             + "}";
     }
 

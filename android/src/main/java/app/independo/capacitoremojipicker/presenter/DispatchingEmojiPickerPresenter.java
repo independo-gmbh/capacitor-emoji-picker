@@ -3,6 +3,7 @@ package app.independo.capacitoremojipicker.presenter;
 import app.independo.capacitoremojipicker.core.EmojiBackdropOptions;
 import app.independo.capacitoremojipicker.core.EmojiCloseButtonOptions;
 import app.independo.capacitoremojipicker.core.EmojiPickerCallback;
+import app.independo.capacitoremojipicker.core.EmojiPickerPresentOptions;
 
 /**
  * Picks between the native and web-fallback presenters by {@code presentation}, so {@code
@@ -20,15 +21,8 @@ public class DispatchingEmojiPickerPresenter implements EmojiPickerPresenter {
     }
 
     @Override
-    public void present(
-        String presentation,
-        boolean dismissOnBackdropTap,
-        EmojiCloseButtonOptions closeButton,
-        EmojiBackdropOptions backdrop,
-        String theme,
-        EmojiPickerCallback callback
-    ) {
-        EmojiPickerPresenter target = "web".equals(presentation) ? webFallbackPresenter : nativePresenter;
-        target.present(presentation, dismissOnBackdropTap, closeButton, backdrop, theme, callback);
+    public void present(EmojiPickerPresentOptions options, EmojiPickerCallback callback) {
+        EmojiPickerPresenter target = "web".equals(options.presentation) ? webFallbackPresenter : nativePresenter;
+        target.present(options, callback);
     }
 }

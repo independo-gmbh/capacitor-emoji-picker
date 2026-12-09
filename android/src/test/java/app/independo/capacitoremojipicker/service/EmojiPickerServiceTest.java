@@ -6,6 +6,7 @@ import static org.junit.Assert.assertNull;
 import app.independo.capacitoremojipicker.core.EmojiBackdropOptions;
 import app.independo.capacitoremojipicker.core.EmojiCloseButtonOptions;
 import app.independo.capacitoremojipicker.core.EmojiPickerCallback;
+import app.independo.capacitoremojipicker.core.EmojiPickerPresentOptions;
 import app.independo.capacitoremojipicker.core.EmojiPickerResult;
 import app.independo.capacitoremojipicker.core.ErrorCodes;
 import app.independo.capacitoremojipicker.presenter.EmojiPickerPresenter;
@@ -19,16 +20,9 @@ public class EmojiPickerServiceTest {
         EmojiBackdropOptions capturedBackdrop;
 
         @Override
-        public void present(
-            String presentation,
-            boolean dismissOnBackdropTap,
-            EmojiCloseButtonOptions closeButton,
-            EmojiBackdropOptions backdrop,
-            String theme,
-            EmojiPickerCallback callback
-        ) {
+        public void present(EmojiPickerPresentOptions options, EmojiPickerCallback callback) {
             this.capturedCallback = callback;
-            this.capturedBackdrop = backdrop;
+            this.capturedBackdrop = options.backdrop;
         }
     }
 
@@ -37,7 +31,7 @@ public class EmojiPickerServiceTest {
         PendingPresenter presenter = new PendingPresenter();
         EmojiPickerService service = new EmojiPickerService(presenter);
 
-        service.present("auto", true, null, null, "system", new EmojiPickerCallback() {
+        service.present(new EmojiPickerPresentOptions("auto", null, null, true, "system"), new EmojiPickerCallback() {
             @Override
             public void onResult(EmojiPickerResult result) {}
 
@@ -46,7 +40,7 @@ public class EmojiPickerServiceTest {
         });
 
         String[] secondCallErrorCode = new String[1];
-        service.present("auto", true, null, null, "system", new EmojiPickerCallback() {
+        service.present(new EmojiPickerPresentOptions("auto", null, null, true, "system"), new EmojiPickerCallback() {
             @Override
             public void onResult(EmojiPickerResult result) {}
 
@@ -65,7 +59,7 @@ public class EmojiPickerServiceTest {
         EmojiPickerService service = new EmojiPickerService(presenter);
 
         String[] firstResultEmoji = new String[1];
-        service.present("auto", true, null, null, "system", new EmojiPickerCallback() {
+        service.present(new EmojiPickerPresentOptions("auto", null, null, true, "system"), new EmojiPickerCallback() {
             @Override
             public void onResult(EmojiPickerResult result) {
                 firstResultEmoji[0] = result.getEmoji();
@@ -79,7 +73,7 @@ public class EmojiPickerServiceTest {
         assertEquals("😀", firstResultEmoji[0]);
 
         String[] secondErrorCode = new String[1];
-        service.present("auto", true, null, null, "system", new EmojiPickerCallback() {
+        service.present(new EmojiPickerPresentOptions("auto", null, null, true, "system"), new EmojiPickerCallback() {
             @Override
             public void onResult(EmojiPickerResult result) {}
 
@@ -98,7 +92,7 @@ public class EmojiPickerServiceTest {
         EmojiPickerService service = new EmojiPickerService(presenter);
         EmojiBackdropOptions backdrop = new EmojiBackdropOptions("#112233aa", 8);
 
-        service.present("auto", true, null, backdrop, "system", new EmojiPickerCallback() {
+        service.present(new EmojiPickerPresentOptions("auto", null, backdrop, true, "system"), new EmojiPickerCallback() {
             @Override
             public void onResult(EmojiPickerResult result) {}
 
