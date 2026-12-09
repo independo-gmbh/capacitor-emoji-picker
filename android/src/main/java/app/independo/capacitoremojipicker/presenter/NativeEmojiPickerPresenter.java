@@ -62,13 +62,6 @@ public class NativeEmojiPickerPresenter implements EmojiPickerPresenter {
 
     @Override
     public void present(EmojiPickerPresentOptions options, EmojiPickerCallback callback) {
-        if (!"auto".equals(options.presentation)) {
-            // 'web' (and any future non-native presentation) isn't implemented on Android yet;
-            // honestly reject rather than silently showing the native picker instead.
-            callback.onError(ErrorCodes.NOT_IMPLEMENTED);
-            return;
-        }
-
         Activity activity = activityProvider.get();
         Runnable work = () -> presentOnUiThread(activity, options.dismissOnBackdropTap, options.backdrop, options.theme, callback);
         // Capacitor invokes @PluginMethod handlers on a background "CapacitorPlugins" thread, but

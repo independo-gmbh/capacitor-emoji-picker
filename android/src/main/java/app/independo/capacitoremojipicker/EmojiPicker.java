@@ -44,7 +44,7 @@ public class EmojiPicker extends Plugin {
         EmojiPickerPresenter nativePresenter =
             new NativeEmojiPickerPresenter(this::getActivity, new DefaultEmojiPickerDialogFactory());
         WebFallbackEmojiPickerPresenter webFallbackPresenter = new WebFallbackEmojiPickerPresenter(
-            (js, onEvaluated) -> getBridge().eval(js, (ValueCallback<String>) value -> onEvaluated.run()),
+            (js, onEvaluated) -> getBridge().eval(js, (ValueCallback<String>) onEvaluated::accept),
             this::getActivity
         );
         getBridge().getWebView().addJavascriptInterface(
@@ -71,7 +71,7 @@ public class EmojiPicker extends Plugin {
         String backdropColor = backdropObject != null ? backdropObject.getString("color", DEFAULT_BACKDROP_COLOR) : DEFAULT_BACKDROP_COLOR;
         EmojiBackdropOptions backdrop = new EmojiBackdropOptions(
             backdropColor != null && HEX_COLOR_PATTERN.matcher(backdropColor).matches() ? backdropColor : DEFAULT_BACKDROP_COLOR,
-            backdropObject != null ? backdropObject.optInt("blur", 0) : 0
+            EmojiBackdropOptions.sanitizeBlur(backdropObject != null ? backdropObject.opt("blur") : null)
         );
         String theme = call.getString("theme", "system");
         EmojiPickerPresentOptions options = new EmojiPickerPresentOptions(

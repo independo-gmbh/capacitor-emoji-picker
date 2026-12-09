@@ -216,27 +216,6 @@ public class NativeEmojiPickerPresenterTest {
     }
 
     @Test
-    public void webPresentationReportsNotImplementedAndNeverTouchesActivityOrDialog() {
-        FakeDialogFactory factory = new FakeDialogFactory();
-        boolean[] activityProviderCalled = {false};
-        NativeEmojiPickerPresenter presenter = new NativeEmojiPickerPresenter(
-            () -> {
-                activityProviderCalled[0] = true;
-                return null;
-            },
-            factory
-        );
-        CapturingCallback callback = new CapturingCallback();
-
-        presenter.present(new EmojiPickerPresentOptions("web", null, null, true, "system"), callback);
-
-        assertEquals(ErrorCodes.NOT_IMPLEMENTED, callback.errorCode);
-        assertEquals(1, callback.callCount);
-        assertFalse(activityProviderCalled[0]);
-        assertEquals(0, factory.createCount);
-    }
-
-    @Test
     public void dialogFactoryCreateThrowingResultsInNativeUnavailableAndPresenterRemainsUsable() {
         FakeDialogFactory factory = new FakeDialogFactory();
         factory.createThrows = new RuntimeException("simulated BadTokenException");

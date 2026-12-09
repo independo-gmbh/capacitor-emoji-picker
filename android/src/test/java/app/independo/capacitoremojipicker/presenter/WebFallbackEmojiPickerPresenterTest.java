@@ -17,6 +17,7 @@ import app.independo.capacitoremojipicker.core.EmojiPickerResult;
 import app.independo.capacitoremojipicker.core.ErrorCodes;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 import org.junit.Test;
 
 public class WebFallbackEmojiPickerPresenterTest {
@@ -24,17 +25,25 @@ public class WebFallbackEmojiPickerPresenterTest {
     /** Captures every script evaluated instead of touching a real WebView. */
     private static class FakeJsEvaluator implements WebFallbackEmojiPickerPresenter.JsEvaluator {
         final List<String> evaluated = new ArrayList<>();
-        final List<Runnable> onEvaluatedCallbacks = new ArrayList<>();
+        final List<Consumer<String>> onEvaluatedCallbacks = new ArrayList<>();
 
         @Override
-        public void eval(String js, Runnable onEvaluated) {
+        public void eval(String js, Consumer<String> onEvaluated) {
             evaluated.add(js);
             onEvaluatedCallbacks.add(onEvaluated);
         }
 
-        /** Simulates the script at the given index having started executing in the webview. */
+        /** Simulates the JS entry point at the given index acknowledging that it started. */
         void fireEvalCompleted(int index) {
-            onEvaluatedCallbacks.get(index).run();
+            fireEvalCompletedWith(index, "true");
+        }
+
+        /**
+         * Simulates the script at the given index finishing with the given JSON-encoded result, as
+         * `WebView#evaluateJavascript` reports it ("null" when the script threw).
+         */
+        void fireEvalCompletedWith(int index, String value) {
+            onEvaluatedCallbacks.get(index).accept(value);
         }
     }
 
@@ -144,7 +153,7 @@ public class WebFallbackEmojiPickerPresenterTest {
         assertTrue(js.contains("\"position\":\"right\""));
         assertTrue(js.contains("\"hidden\":false"));
         assertTrue(js.contains("\"color\":\"#00000066\""));
-        assertTrue(js.contains("\"blur\":0"));
+        assertTrue(js.contains("\"blur\":0.0"));
         assertTrue(js.contains("\"theme\":\"system\""));
     }
 
@@ -187,9 +196,38 @@ public class WebFallbackEmojiPickerPresenterTest {
         String js = evaluator.evaluated.get(0);
         String requestId = js.substring(js.indexOf("('") + 2, js.indexOf("',"));
 
-        presenter.onWebResult(requestId, null, ErrorCodes.NOT_IMPLEMENTED);
+        presenter.onWebResult(requestId, null, ErrorCodes.WEB_UNAVAILABLE);
 
-        assertEquals(ErrorCodes.NOT_IMPLEMENTED, callback.errorCode);
+        assertEquals(ErrorCodes.WEB_UNAVAILABLE, callback.errorCode);
+    }
+
+    @Test
+    public void encodesFractionalBlurUnchanged() {
+        FakeJsEvaluator evaluator = new FakeJsEvaluator();
+        WebFallbackEmojiPickerPresenter presenter =
+            new WebFallbackEmojiPickerPresenter(evaluator, () -> null, new FakeScheduler(), SYNCHRONOUS_UI_THREAD_DISPATCHER);
+        EmojiBackdropOptions backdrop = new EmojiBackdropOptions("#00000066", 8.5);
+
+        presenter.present(new EmojiPickerPresentOptions("web", CLOSE_BUTTON, backdrop, true, "system"), new CapturingCallback());
+
+        assertTrue(evaluator.evaluated.get(0).contains("\"blur\":8.5"));
+    }
+
+    @Test
+    public void onWebResultMapsAnUndocumentedErrorCodeToWebUnavailable() {
+        FakeJsEvaluator evaluator = new FakeJsEvaluator();
+        WebFallbackEmojiPickerPresenter presenter =
+            new WebFallbackEmojiPickerPresenter(evaluator, () -> null, new FakeScheduler(), SYNCHRONOUS_UI_THREAD_DISPATCHER);
+        CapturingCallback callback = new CapturingCallback();
+
+        presenter.present(new EmojiPickerPresentOptions("web", CLOSE_BUTTON, BACKDROP, true, "system"), callback);
+        String js = evaluator.evaluated.get(0);
+        String requestId = js.substring(js.indexOf("('") + 2, js.indexOf("',"));
+
+        // e.g. a web bundle built against 1.x, shipped to a 9.x binary through a live update.
+        presenter.onWebResult(requestId, null, "NOT_IMPLEMENTED");
+
+        assertEquals(ErrorCodes.WEB_UNAVAILABLE, callback.errorCode);
     }
 
     @Test
@@ -220,7 +258,7 @@ public class WebFallbackEmojiPickerPresenterTest {
         // it defensively evaluates the JS dismiss call but settles as an error, not a success.
         scheduler.fireTimeout();
         assertEquals(1, callback.callCount);
-        assertEquals(ErrorCodes.NOT_IMPLEMENTED, callback.errorCode);
+        assertEquals(ErrorCodes.WEB_UNAVAILABLE, callback.errorCode);
         assertTrue(evaluator.evaluated.get(1).contains("__CapacitorEmojiPickerDismissWeb"));
 
         callback.callCount = 0;
@@ -246,6 +284,37 @@ public class WebFallbackEmojiPickerPresenterTest {
         // simulating "the user took longer than the timeout to pick".
         scheduler.fireTimeout();
         assertEquals(0, callback.callCount);
+    }
+
+    @Test
+    public void evaluationThatThrowsRejectsWebUnavailableRightAway() {
+        FakeJsEvaluator evaluator = new FakeJsEvaluator();
+        FakeScheduler scheduler = new FakeScheduler();
+        WebFallbackEmojiPickerPresenter presenter = new WebFallbackEmojiPickerPresenter(evaluator, () -> null, scheduler, SYNCHRONOUS_UI_THREAD_DISPATCHER);
+        CapturingCallback callback = new CapturingCallback();
+
+        presenter.present(new EmojiPickerPresentOptions("web", CLOSE_BUTTON, BACKDROP, true, "system"), callback);
+        // e.g. `__CapacitorEmojiPickerPresentWeb` is missing after a webview reload.
+        evaluator.fireEvalCompletedWith(0, "null");
+
+        assertEquals(1, callback.callCount);
+        assertEquals(ErrorCodes.WEB_UNAVAILABLE, callback.errorCode);
+        assertTrue(scheduler.cancelled);
+    }
+
+    @Test
+    public void evaluationWithoutStartAcknowledgementRejectsWebUnavailableRightAway() {
+        FakeJsEvaluator evaluator = new FakeJsEvaluator();
+        FakeScheduler scheduler = new FakeScheduler();
+        WebFallbackEmojiPickerPresenter presenter = new WebFallbackEmojiPickerPresenter(evaluator, () -> null, scheduler, SYNCHRONOUS_UI_THREAD_DISPATCHER);
+        CapturingCallback callback = new CapturingCallback();
+
+        presenter.present(new EmojiPickerPresentOptions("web", CLOSE_BUTTON, BACKDROP, true, "system"), callback);
+        // The JS entry point exists but no return bridge can receive its result.
+        evaluator.fireEvalCompletedWith(0, "false");
+
+        assertEquals(1, callback.callCount);
+        assertEquals(ErrorCodes.WEB_UNAVAILABLE, callback.errorCode);
     }
 
     @Test

@@ -14,6 +14,7 @@ import app.independo.capacitoremojipicker.core.ErrorCodes;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Consumer;
 
 /**
  * Presents the web bottom sheet inside the app's own Capacitor webview by evaluating JS there
@@ -27,12 +28,12 @@ public class WebFallbackEmojiPickerPresenter implements EmojiPickerPresenter {
 
     /**
      * Evaluates JS in the app's webview. Abstracts away the real Capacitor {@code Bridge}.
-     * {@code onEvaluated} fires once the script has at least started executing (i.e. the
-     * bridge/webview is alive) - it is a liveness signal, not a signal that the picker has
-     * settled.
+     * {@code onEvaluated} receives the script's result JSON-encoded, as
+     * {@code WebView#evaluateJavascript} reports it ({@code "null"} when the script threw) - a
+     * start signal, not a signal that the picker has settled.
      */
     public interface JsEvaluator {
-        void eval(String js, Runnable onEvaluated);
+        void eval(String js, Consumer<String> onEvaluated);
     }
 
     /** Supplies the current hosting Activity; returns null if none is available. */
@@ -129,8 +130,8 @@ public class WebFallbackEmojiPickerPresenter implements EmojiPickerPresenter {
         // defensively tell the JS side to close (in case the bridge partially works), but settle
         // as an error rather than reusing dismiss()'s success/null semantics.
         Runnable timeoutRunnable = () -> {
-            jsEvaluator.eval("window.__CapacitorEmojiPickerDismissWeb && window.__CapacitorEmojiPickerDismissWeb('" + requestId + "')", () -> {});
-            settle(requestId, null, ErrorCodes.NOT_IMPLEMENTED);
+            jsEvaluator.eval("window.__CapacitorEmojiPickerDismissWeb && window.__CapacitorEmojiPickerDismissWeb('" + requestId + "')", value -> {});
+            settle(requestId, null, ErrorCodes.WEB_UNAVAILABLE);
         };
 
         DefaultLifecycleObserver lifecycleObserver = null;
@@ -154,24 +155,37 @@ public class WebFallbackEmojiPickerPresenter implements EmojiPickerPresenter {
         pending.put(requestId, new PendingRequest(callback, timeoutRunnable, lifecycleObserver, lifecycleOwner));
         scheduler.postDelayed(timeoutRunnable, TIMEOUT_MILLIS);
 
-        // The eval "completion" here only means the script at least started executing (i.e. the
-        // bridge/webview is alive) - it cancels the timeout WITHOUT settling the request, which
-        // stays pending for the real result reported later via onWebResult.
+        // The JS entry point returns `true` once it has started and a result is guaranteed to come
+        // back through onWebResult. That cancels the timeout WITHOUT settling the request. Any other
+        // result - `false` (no return bridge), or "null" because the script threw (the entry point is
+        // missing, e.g. after a webview reload) - means no result will ever arrive, so the request
+        // settles as WEB_UNAVAILABLE right away instead of hanging.
         jsEvaluator.eval(
-            "window.__CapacitorEmojiPickerPresentWeb('" + requestId + "', '"
-                + encodeOptionsBase64Free(options) + "')",
-            () -> scheduler.cancel(timeoutRunnable)
+            "(typeof window.__CapacitorEmojiPickerPresentWeb === 'function' && window.__CapacitorEmojiPickerPresentWeb('"
+                + requestId + "', '" + encodeOptionsBase64Free(options) + "') === true)",
+            value -> {
+                if ("true".equals(value)) {
+                    scheduler.cancel(timeoutRunnable);
+                } else {
+                    settle(requestId, null, ErrorCodes.WEB_UNAVAILABLE);
+                }
+            }
         );
     }
 
-    /** Called by the JS-interface bridge object once the JS sheet settles. */
+    /**
+     * Called by the JS-interface bridge object once the JS sheet settles. The web sheet only fails
+     * when its code or dataset cannot load, so any error it reports becomes {@code WEB_UNAVAILABLE}:
+     * a string from a web bundle of another plugin version (for example {@code NOT_IMPLEMENTED}
+     * from 1.x, shipped through a live update) must not reach callers as an undocumented code.
+     */
     public void onWebResult(String requestId, String emoji, String errorCode) {
-        settle(requestId, emoji, errorCode);
+        settle(requestId, emoji, errorCode != null ? ErrorCodes.WEB_UNAVAILABLE : null);
     }
 
     /** Force-dismisses a still-pending presentation (e.g. on Activity destruction/backgrounding). */
     public void dismiss(String requestId) {
-        jsEvaluator.eval("window.__CapacitorEmojiPickerDismissWeb && window.__CapacitorEmojiPickerDismissWeb('" + requestId + "')", () -> {});
+        jsEvaluator.eval("window.__CapacitorEmojiPickerDismissWeb && window.__CapacitorEmojiPickerDismissWeb('" + requestId + "')", value -> {});
         settle(requestId, null, null);
     }
 
