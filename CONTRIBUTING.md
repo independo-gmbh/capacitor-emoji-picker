@@ -25,8 +25,8 @@ This guide provides instructions for contributing to this Capacitor plugin.
 ### Prerequisites for platform testing
 
 - Java 21 (recommended) for Android unit tests and verification.
-- Android SDK for `pnpm test:android` or `pnpm verify:android`.
-- Xcode + CocoaPods for `pnpm test:ios` or `pnpm verify:ios`.
+- Android SDK with platform 37 for `pnpm test:android` or `pnpm verify:android`.
+- Xcode 27+ for `pnpm test:ios` or `pnpm verify:ios` (Swift Package Manager; CocoaPods is not needed).
 
 ### Scripts
 
@@ -95,10 +95,25 @@ Run iOS XCTest via `xcodebuild test`. The script auto-selects a simulator; overr
 
 Run iOS XCTest with coverage enabled and generate a Cobertura XML report.
 
+#### `pnpm test:consumer:android` / `pnpm test:consumer:ios`
+
+Build the plugin, pack it, and install the tarball into a fresh Capacitor app in a temporary directory, then build it
+the way a consumer would: a minified Android release (R8 must keep the JS bridge method `onWebResult`) or an iOS
+simulator build through Swift Package Manager (no Cordova product). Because the app lives outside the repository,
+`cap sync` cannot rewrite the root `Package.swift`. Pass `--keep` to `node scripts/test-consumer-app.js` to keep the
+working directory. Requires network access for `npm install`, plus JDK 21 and Android SDK 37 (Android) or Xcode 27
+(iOS).
+
 #### Example App
 
 The example app in `example/` is used for manual validation across platforms. See [./example/README.md](./example/README.md)
 for setup and run instructions.
+
+Capacitor 9's `cap sync` rewrites every plugin's `Package.swift` to the app's local `capacitor-ios` package. Because
+the example uses this plugin straight from the workspace, a sync in `example/` rewrites the repository's own
+`Package.swift`. Keep that change local: restore the file with `git checkout -- Package.swift` before committing, and
+run `pnpm -C example exec cap sync` again before the next example iOS build.
+`test/packaging.test.ts` fails if the rewritten manifest is committed.
 
 ## Publishing
 
