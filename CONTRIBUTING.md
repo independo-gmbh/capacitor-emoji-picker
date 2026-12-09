@@ -95,6 +95,15 @@ Run iOS XCTest via `xcodebuild test`. The script auto-selects a simulator; overr
 
 Run iOS XCTest with coverage enabled and generate a Cobertura XML report.
 
+#### `pnpm test:consumer:android` / `pnpm test:consumer:ios`
+
+Build the plugin, pack it, and install the tarball into a fresh Capacitor app in a temporary directory, then build it
+the way a consumer would: a minified Android release (R8 must keep the JS bridge method `onWebResult`) or an iOS
+simulator build through Swift Package Manager (no Cordova product). Because the app lives outside the repository,
+`cap sync` cannot rewrite the root `Package.swift`. Pass `--keep` to `node scripts/test-consumer-app.js` to keep the
+working directory. Requires network access for `npm install`, plus JDK 21 and Android SDK 37 (Android) or Xcode 27
+(iOS).
+
 #### Example App
 
 The example app in `example/` is used for manual validation across platforms. See [./example/README.md](./example/README.md)
