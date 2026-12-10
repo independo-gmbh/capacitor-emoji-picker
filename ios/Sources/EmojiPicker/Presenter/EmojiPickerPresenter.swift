@@ -42,6 +42,32 @@ struct EmojiPickerPresentOptions {
     let dismissOnBackdropTap: Bool
     /// `"system"`, `"light"`, or `"dark"`.
     let theme: String
+    /// Locale for the web picker's emoji dataset, or `nil` for its default. The system emoji keyboard
+    /// follows the device and ignores it.
+    var locale: String?
+    /// Starting skin tone (0-5) for the web picker, or `nil`. Ignored by the system emoji keyboard.
+    var skinTone: Int?
+
+    /// Locale codes as `emoji-picker-element-data` and `registerEmojiLocale` use them, e.g. `zh-hant`.
+    private static let localePattern = try? NSRegularExpression(pattern: "^[A-Za-z0-9_-]{1,35}$")
+
+    /// Returns the raw `locale` option if it looks like a locale code (letters, digits, `-`, `_`), else
+    /// `nil`. The value is written into a hand-built JSON object inside a JS string literal (see
+    /// `WebFallbackEmojiPickerPresenter`), so nothing else may pass.
+    static func sanitizedLocale(_ value: Any?) -> String? {
+        guard let locale = value as? String, let pattern = localePattern else { return nil }
+        let range = NSRange(locale.startIndex..<locale.endIndex, in: locale)
+        return pattern.firstMatch(in: locale, range: range) != nil ? locale : nil
+    }
+
+    /// Returns the raw `skinTone` option if it is a whole number from 0 to 5, else `nil`.
+    static func sanitizedSkinTone(_ value: Any?) -> Int? {
+        guard let number = value as? NSNumber, CFGetTypeID(number) != CFBooleanGetTypeID() else {
+            return nil
+        }
+        let tone = number.doubleValue
+        return (0...5).contains(tone) && tone.rounded() == tone ? Int(tone) : nil
+    }
 }
 
 /// Performs the platform-specific presentation.

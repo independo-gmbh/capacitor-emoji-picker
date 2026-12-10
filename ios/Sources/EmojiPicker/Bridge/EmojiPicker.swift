@@ -77,7 +77,10 @@ public class EmojiPicker: CAPPlugin, CAPBridgedPlugin {
                 blur: backdropBlur
             ),
             dismissOnBackdropTap: call.getBool("dismissOnBackdropTap") ?? true,
-            theme: Self.validThemes.contains(theme) ? theme : "system"
+            theme: Self.validThemes.contains(theme) ? theme : "system",
+            // Only the web picker uses these; the system emoji keyboard follows the device settings.
+            locale: EmojiPickerPresentOptions.sanitizedLocale(call.options["locale"]),
+            skinTone: EmojiPickerPresentOptions.sanitizedSkinTone(call.options["skinTone"])
         )
         service.present(options: options) { result in
             switch result {

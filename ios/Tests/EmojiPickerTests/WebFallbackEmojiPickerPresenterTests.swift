@@ -144,6 +144,33 @@ final class WebFallbackEmojiPickerPresenterTests: XCTestCase {
         wait(for: [expectation], timeout: 1)
     }
 
+    func testEncodesLocaleAndSkinToneForTheWebPicker() {
+        let evaluator = FakeJsEvaluator()
+        let scheduler = FakeScheduler()
+        let presenter = WebFallbackEmojiPickerPresenter(jsEvaluator: evaluator.eval, scheduler: scheduler.schedule)
+        var options = webOptions
+        options.locale = "de"
+        options.skinTone = 2
+
+        presenter.present(options: options) { _ in }
+        flushMainQueue()
+
+        XCTAssertTrue(evaluator.evaluated[0].contains("\"locale\":\"de\""))
+        XCTAssertTrue(evaluator.evaluated[0].contains("\"skinTone\":2"))
+    }
+
+    func testOmitsLocaleAndSkinToneWhenUnset() {
+        let evaluator = FakeJsEvaluator()
+        let scheduler = FakeScheduler()
+        let presenter = WebFallbackEmojiPickerPresenter(jsEvaluator: evaluator.eval, scheduler: scheduler.schedule)
+
+        presenter.present(options: webOptions) { _ in }
+        flushMainQueue()
+
+        XCTAssertFalse(evaluator.evaluated[0].contains("locale"))
+        XCTAssertFalse(evaluator.evaluated[0].contains("skinTone"))
+    }
+
     func testEncodesFractionalBlurUnchanged() {
         let evaluator = FakeJsEvaluator()
         let scheduler = FakeScheduler()
