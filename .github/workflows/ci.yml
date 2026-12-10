@@ -29,7 +29,19 @@ jobs:
           cache: 'pnpm'
           cache-dependency-path: pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
+      - name: Install SwiftLint 0.65.1
+        run: |
+          curl --fail --location --retry 3 \
+            https://github.com/realm/SwiftLint/releases/download/0.65.1/portable_swiftlint.zip \
+            --output "$RUNNER_TEMP/swiftlint.zip"
+          printf '%s  %s\n' \
+            c1e429b0599cf1b516f369a2d9ec04eaf0e436f3c12b637df8851fa52ff694d0 \
+            "$RUNNER_TEMP/swiftlint.zip" | shasum -a 256 --check
+          unzip -q "$RUNNER_TEMP/swiftlint.zip" -d "$RUNNER_TEMP/swiftlint"
+          echo "$RUNNER_TEMP/swiftlint" >> "$GITHUB_PATH"
       - run: pnpm run lint
+      - run: swiftlint version
+      - run: pnpm run swiftlint
 
   test_web:
     runs-on: ubuntu-latest
@@ -74,19 +86,19 @@ jobs:
           distribution: 'zulu'
           cache: 'gradle'
       - uses: android-actions/setup-android@v4
-      - name: Install Android SDK 36 packages
-        run: sdkmanager "platforms;android-36" "build-tools;36.0.0" "platform-tools"
+      - name: Install Android SDK 37 packages
+        run: sdkmanager "platforms;android-37.0" "build-tools;37.0.0" "platform-tools"
       - run: pnpm install --frozen-lockfile
       - run: pnpm run test:android
 
   test_ios:
-    runs-on: macos-15
+    runs-on: xcode-27
     timeout-minutes: 30
     name: "iOS Unit Tests"
     needs:
       - lint
     steps:
-      - run: sudo xcode-select --switch /Applications/Xcode_16.4.app
+      - run: sudo xcode-select --switch /Applications/Xcode_27.2.app
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
         with:
@@ -121,15 +133,67 @@ jobs:
       - run: pnpm run build
       - run: pnpm -C example run build
 
+  consumer-android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    name: "Consumer App (Android)"
+    needs:
+      - lint
+      - test_android
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          run_install: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: '.node-version'
+          cache: 'pnpm'
+          cache-dependency-path: pnpm-lock.yaml
+      - name: set up JDK 21
+        uses: actions/setup-java@v6.3.0
+        with:
+          java-version: '21'
+          distribution: 'zulu'
+          cache: 'gradle'
+      - uses: android-actions/setup-android@v4
+      - name: Install Android SDK 37 packages
+        run: sdkmanager "platforms;android-37.0" "build-tools;37.0.0" "platform-tools"
+      - run: pnpm install --frozen-lockfile
+      # Packs the plugin, installs it into a fresh Capacitor app and builds a minified release.
+      - run: pnpm run test:consumer:android
+
+  consumer-ios:
+    runs-on: xcode-27
+    timeout-minutes: 45
+    name: "Consumer App (iOS)"
+    needs:
+      - lint
+      - test_ios
+    steps:
+      - run: sudo xcode-select --switch /Applications/Xcode_27.2.app
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          run_install: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: '.node-version'
+          cache: 'pnpm'
+          cache-dependency-path: pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      # Packs the plugin, installs it into a fresh Capacitor app and builds it through SPM.
+      - run: pnpm run test:consumer:ios
+
   verify-ios:
-    runs-on: macos-15
+    runs-on: xcode-27
     timeout-minutes: 30
     name: "iOS Verification"
     needs:
       - lint
       - test_ios
     steps:
-      - run: sudo xcode-select --switch /Applications/Xcode_16.4.app
+      - run: sudo xcode-select --switch /Applications/Xcode_27.2.app
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
         with:
@@ -166,8 +230,8 @@ jobs:
           distribution: 'zulu'
           cache: 'gradle'
       - uses: android-actions/setup-android@v4
-      - name: Install Android SDK 36 packages
-        run: sdkmanager "platforms;android-36" "build-tools;36.0.0" "platform-tools"
+      - name: Install Android SDK 37 packages
+        run: sdkmanager "platforms;android-37.0" "build-tools;37.0.0" "platform-tools"
       - run: pnpm install --frozen-lockfile
       - run: pnpm run verify:android
 
@@ -200,6 +264,8 @@ jobs:
       - verify-ios
       - verify-android
       - build-example
+      - consumer-android
+      - consumer-ios
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6

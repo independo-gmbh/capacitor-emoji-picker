@@ -1,26 +1,46 @@
+import type { EmojiLocaleLoader } from './locale-loader';
 import loadEnLocale from './locales/en';
 
 const DEFAULT_LOCALE = 'en';
-const EMOJI_PICKER_ELEMENT_DATA_VERSION = '^1';
+
+/** A registered locale: its dataset, or a loader called the first time the locale is shown. */
+type RegisteredLocale = { readonly data: unknown } | { readonly load: () => Promise<unknown> };
 
 /** Locales registered at runtime by the host app via `registerEmojiLocale`. */
-const registeredLocales = new Map<string, unknown>();
+const registeredLocales = new Map<string, RegisteredLocale>();
 
 /** Dataset URLs already resolved for a given locale, so `present()` never re-fetches/re-encodes. */
 const cachedDataSources = new Map<string, EmojiDataSource>();
 
 /**
- * Registers emoji data for a locale other than `'en'` (the only one bundled by default), so it's
- * used instead of falling back to a CDN fetch.
+ * Registers emoji data for a locale other than `'en'` (the only one bundled by default). A locale
+ * that is not registered shows `'en'` instead; the plugin never fetches datasets from a CDN.
  *
- * Pass a loader from a per-locale entry, e.g.
- * `import ptLocale from '@independo/capacitor-emoji-picker/dist/esm/platform/web/locales/pt'` and
- * `registerEmojiLocale(ptLocale.locale, await ptLocale())`, or supply the dataset yourself. Either way, the
- * host app decides what to import, which lets its own bundler include it statically or split it
- * into a lazy chunk as it sees fit, and unused locales stay out of the build.
+ * Pass a published locale module, which is loaded lazily the first time the picker shows that
+ * locale:
+ * ```ts
+ * import ptLocale from '@independo/capacitor-emoji-picker/locales/pt';
+ * registerEmojiLocale(ptLocale);
+ * EmojiPicker.present({ locale: ptLocale.locale });
+ * ```
+ * Or pass a locale code with a dataset you supply yourself: `registerEmojiLocale('pt', data)`.
+ * Either way, the host app decides what to import, so its bundler can split each locale into a
+ * lazy chunk and unused locales stay out of the build.
+ *
+ * If a loader fails (for example its chunk cannot load offline), the picker shows `'en'`, and the
+ * next open calls the loader again. That retry does not guarantee a new download: some browsers,
+ * including WebKit on iOS 16, keep a failed module import for the lifetime of the page, so the
+ * locale may only come back after a reload. To show a locale offline, precache its chunk (for
+ * example with a service worker) or register its dataset directly.
  */
-export function registerEmojiLocale(locale: string, data: unknown): void {
-    registeredLocales.set(locale, data);
+export function registerEmojiLocale(loader: EmojiLocaleLoader): void;
+export function registerEmojiLocale(locale: string, data: unknown): void;
+export function registerEmojiLocale(localeOrLoader: string | EmojiLocaleLoader, data?: unknown): void {
+    const [locale, entry]: [string, RegisteredLocale] =
+        typeof localeOrLoader === 'function'
+            ? [localeOrLoader.locale, { load: localeOrLoader }]
+            : [localeOrLoader, { data }];
+    registeredLocales.set(locale, entry);
     cachedDataSources.delete(locale);
 }
 
@@ -45,55 +65,18 @@ function toDataUrl(data: unknown): Promise<string> {
 }
 
 /**
- * Whether the page may fetch `data:` URLs, i.e. whether its CSP `connect-src` (or `default-src`)
- * allows `data:`. Probed once per session with the same `HEAD` request `emoji-picker-element`
- * later makes against the dataset; Chromium and WebKit reject a `data:` fetch the policy blocks
- * for `HEAD` and `GET` alike.
+ * Resolves a locale's dataset without any network request: a registered locale wins, then the
+ * bundled `en`. Any other locale is unavailable, and the caller falls back to `en`.
  */
-let dataUrlsFetchable: Promise<boolean> | undefined;
-function canFetchDataUrls(): Promise<boolean> {
-    dataUrlsFetchable ??= fetch('data:application/json,{}', { method: 'HEAD' }).then(
-        () => true,
-        () => false
-    );
-    return dataUrlsFetchable;
-}
-
-/**
- * Serves the dataset as a `blob:` object URL: the legacy form, for pages whose CSP allows `blob:`
- * but not `data:` in `connect-src`. Its random per-load URL means the dataset is re-stored in
- * IndexedDB on every session, and the freshness check on a cached locale (a `HEAD`, which `blob:`
- * URLs reject) raises an unhandled `TypeError` again; see `toDataUrl`.
- */
-function toBlobUrl(data: unknown): string {
-    return URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' }));
-}
-
-/**
- * Fetches a locale's emoji dataset from jsDelivr, mirroring `emoji-picker-element`'s own default.
- * Not every locale ships an `emojibase`-sourced dataset (only `en`, `en-gb`, `fr`, `ja`, `ru`,
- * `sv`, `zh` do); `cldr` produces the same normalized schema from a different annotation source,
- * so it's tried as a fallback before giving up.
- */
-async function fetchLocaleFromCdn(locale: string): Promise<unknown> {
-    for (const source of ['emojibase', 'cldr']) {
-        const url = `https://cdn.jsdelivr.net/npm/emoji-picker-element-data@${EMOJI_PICKER_ELEMENT_DATA_VERSION}/${locale}/${source}/data.json`;
-        const response = await fetch(url);
-        if (response.ok) {
-            return response.json();
-        }
-    }
-    throw new Error(`Failed to fetch emoji data for locale '${locale}'`);
-}
-
 async function resolveLocaleData(locale: string): Promise<unknown> {
-    if (registeredLocales.has(locale)) {
-        return registeredLocales.get(locale);
+    const registered = registeredLocales.get(locale);
+    if (registered) {
+        return 'load' in registered ? registered.load() : registered.data;
     }
     if (locale === DEFAULT_LOCALE) {
         return loadEnLocale();
     }
-    return fetchLocaleFromCdn(locale);
+    throw new Error(`Emoji locale '${locale}' is not registered`);
 }
 
 /** A dataset URL together with the locale whose data it actually serves. */
@@ -104,10 +87,10 @@ export interface EmojiDataSource {
 }
 
 /**
- * Returns a URL serving the emoji dataset for `locale`, so the web picker
- * doesn't depend on a CDN at runtime for registered/bundled locales. A `data:` URL when the page's
- * CSP allows fetching one, else a `blob:` URL (see `canFetchDataUrls`). Falls back to `'en'` on any
- * resolution failure (unknown locale with no network access, malformed code, etc); the result's
+ * Returns a `data:` URL serving the emoji dataset for `locale`, without any network request. The
+ * page's CSP must allow `data:` in `connect-src` (or `default-src`), because `emoji-picker-element`
+ * fetches the URL (see `toDataUrl`). Falls back to `'en'` on any
+ * resolution failure (an unregistered locale, a registered loader that fails, etc); the result's
  * `locale` is then `'en'`, so the caller never files English data under the requested locale's
  * IndexedDB database.
  */
@@ -117,17 +100,28 @@ export async function getEmojiDataSourceUrl(locale: string = DEFAULT_LOCALE): Pr
         return cached;
     }
 
+    // A registration made while this one loads (a lazy loader can take a whole chunk load)
+    // replaces it: the outdated result is dropped and the locale is resolved again.
+    const registration = registeredLocales.get(locale);
+    const isOutdated = () => registeredLocales.get(locale) !== registration;
+
     let data: unknown;
     try {
         data = await resolveLocaleData(locale);
     } catch {
+        if (isOutdated()) {
+            return getEmojiDataSourceUrl(locale);
+        }
         if (locale === DEFAULT_LOCALE) {
             throw new Error(`Failed to resolve default emoji locale '${DEFAULT_LOCALE}'`);
         }
         return getEmojiDataSourceUrl(DEFAULT_LOCALE);
     }
 
-    const url = (await canFetchDataUrls()) ? await toDataUrl(data) : toBlobUrl(data);
+    const url = await toDataUrl(data);
+    if (isOutdated()) {
+        return getEmojiDataSourceUrl(locale);
+    }
     const source: EmojiDataSource = { locale, url };
     cachedDataSources.set(locale, source);
     return source;

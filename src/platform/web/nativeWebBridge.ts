@@ -1,12 +1,12 @@
 import { Capacitor } from '@capacitor/core';
 
-import type { EmojiPickerOptions } from '../../definitions';
+import type { EmojiPickerErrorCode, EmojiPickerOptions } from '../../definitions';
 import { ErrorCodes } from '../../core/error-codes';
 import { WebEmojiPickerPresenter } from './WebEmojiPickerPresenter';
 
 declare global {
     interface Window {
-        __CapacitorEmojiPickerPresentWeb?: (requestId: string, optionsJson: string) => void;
+        __CapacitorEmojiPickerPresentWeb?: (requestId: string, optionsJson: string) => boolean;
         __CapacitorEmojiPickerDismissWeb?: (requestId: string) => void;
         CapacitorEmojiPickerAndroidBridge?: {
             onWebResult: (requestId: string, emoji: string | null, error: string | null) => void;
@@ -21,6 +21,11 @@ declare global {
     }
 }
 
+/** Whether a native bridge object is present that can receive the result. */
+function canReportResult(): boolean {
+    return Boolean(window.CapacitorEmojiPickerAndroidBridge || window.webkit?.messageHandlers?.capacitorEmojiPickerBridge);
+}
+
 function reportResult(requestId: string, emoji: string | null, error: string | null): void {
     if (window.CapacitorEmojiPickerAndroidBridge) {
         window.CapacitorEmojiPickerAndroidBridge.onWebResult(requestId, emoji, error);
@@ -30,12 +35,12 @@ function reportResult(requestId: string, emoji: string | null, error: string | n
 }
 
 /**
- * Maps an arbitrary thrown error message to a canonical error code. Only known codes are ever
- * passed through as-is; anything else (a raw JS error message, for example) is not a documented
- * error code and must not leak to callers as if it were one.
+ * Maps an error thrown by the web picker to the code reported to native. The web picker only
+ * fails when its code or dataset cannot load, so every failure is `WEB_UNAVAILABLE`; a raw JS
+ * error message is not a documented error code and must not leak to callers as if it were one.
  */
-function toErrorCode(message: string): string {
-    return message === ErrorCodes.NOT_IMPLEMENTED ? message : ErrorCodes.NOT_IMPLEMENTED;
+function toErrorCode(_error: unknown): EmojiPickerErrorCode {
+    return ErrorCodes.WEB_UNAVAILABLE;
 }
 
 /**
@@ -52,7 +57,13 @@ export function registerNativeWebBridge(createPresenter: () => WebEmojiPickerPre
 
     const pending = new Map<string, AbortController>();
 
-    window.__CapacitorEmojiPickerPresentWeb = (requestId: string, optionsJson: string) => {
+    // Returns `true` once a result is guaranteed to be reported back for `requestId`. Native treats
+    // any other evaluation result (`false`, or an exception because this function is missing)
+    // as `WEB_UNAVAILABLE` right away instead of waiting for a result that would never come.
+    window.__CapacitorEmojiPickerPresentWeb = (requestId: string, optionsJson: string): boolean => {
+        if (!canReportResult()) {
+            return false;
+        }
         try {
             const options: EmojiPickerOptions = optionsJson ? JSON.parse(optionsJson) : {};
             const controller = new AbortController();
@@ -64,13 +75,14 @@ export function registerNativeWebBridge(createPresenter: () => WebEmojiPickerPre
                     pending.delete(requestId);
                     reportResult(requestId, result.emoji, null);
                 })
-                .catch((error: Error) => {
+                .catch((error: unknown) => {
                     pending.delete(requestId);
-                    reportResult(requestId, null, toErrorCode(error.message));
+                    reportResult(requestId, null, toErrorCode(error));
                 });
         } catch {
-            reportResult(requestId, null, ErrorCodes.NOT_IMPLEMENTED);
+            reportResult(requestId, null, ErrorCodes.WEB_UNAVAILABLE);
         }
+        return true;
     };
 
     window.__CapacitorEmojiPickerDismissWeb = (requestId: string) => {

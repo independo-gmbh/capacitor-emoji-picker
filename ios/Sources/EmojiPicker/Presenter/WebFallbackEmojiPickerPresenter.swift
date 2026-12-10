@@ -12,11 +12,11 @@ final class WebFallbackEmojiPickerPresenter: EmojiPickerPresenter {
     /// Evaluates JS in the app's webview. The completion callback fires once the script has at
     /// least started executing (i.e. the bridge/webview is alive) - it is a liveness signal, not
     /// a signal that the picker has settled.
-    private let jsEvaluator: (String, @escaping () -> Void) -> Void
+    private let jsEvaluator: (String, @escaping (Any?) -> Void) -> Void
     private let scheduler: (TimeInterval, @escaping () -> Void) -> Void
     private var pending: [String: PendingRequest] = [:]
 
-    convenience init(jsEvaluator: @escaping (String, @escaping () -> Void) -> Void) {
+    convenience init(jsEvaluator: @escaping (String, @escaping (Any?) -> Void) -> Void) {
         self.init(jsEvaluator: jsEvaluator) { delay, work in
             DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: work)
         }
@@ -24,7 +24,7 @@ final class WebFallbackEmojiPickerPresenter: EmojiPickerPresenter {
 
     /// Internal: lets tests inject a fake scheduler instead of waiting real time.
     init(
-        jsEvaluator: @escaping (String, @escaping () -> Void) -> Void,
+        jsEvaluator: @escaping (String, @escaping (Any?) -> Void) -> Void,
         scheduler: @escaping (TimeInterval, @escaping () -> Void) -> Void
     ) {
         self.jsEvaluator = jsEvaluator
@@ -65,28 +65,34 @@ final class WebFallbackEmojiPickerPresenter: EmojiPickerPresenter {
 
         pending[requestId] = PendingRequest(completion: completion, resignActiveObserver: resignActiveObserver)
 
-        let json = Self.encodeOptionsJson(
-            dismissOnBackdropTap: options.dismissOnBackdropTap,
-            closeButton: options.closeButton,
-            backdrop: options.backdrop,
-            theme: options.theme
-        )
-        // The eval "completion" here only means the script at least started executing (i.e. the
-        // bridge/webview is alive) - it cancels the timeout WITHOUT settling the request, which
-        // stays pending for the real result reported later via handleBridgeMessage.
-        jsEvaluator("window.__CapacitorEmojiPickerPresentWeb('\(requestId)', '\(json)')") { [weak self] in
-            self?.pending[requestId]?.evalAcknowledged = true
+        let json = Self.encodeOptionsJson(options)
+        // The JS entry point returns `true` once it has started and a result is guaranteed to come
+        // back through `handleBridgeMessage`; that only disarms the timeout, without settling. Any
+        // other result - `false` (no return bridge), or `nil` because the script threw (the entry
+        // point is missing, e.g. after a webview reload) - means no result will ever arrive, so the
+        // request settles as `WEB_UNAVAILABLE` right away instead of hanging.
+        let script = "(typeof window.__CapacitorEmojiPickerPresentWeb === 'function' && "
+            + "window.__CapacitorEmojiPickerPresentWeb('\(requestId)', '\(json)') === true)"
+        jsEvaluator(script) { [weak self] result in
+            if (result as? Bool) == true {
+                self?.pending[requestId]?.evalAcknowledged = true
+            } else {
+                self?.settle(requestId: requestId, emoji: nil, errorCode: ErrorCodes.webUnavailable)
+            }
         }
     }
 
-    /// Called by the `WKScriptMessageHandler` once the JS sheet settles.
+    /// Called by the `WKScriptMessageHandler` once the JS sheet settles. The web sheet only fails
+    /// when its code or dataset cannot load, so any error it reports becomes `WEB_UNAVAILABLE`: a
+    /// string from a web bundle of another plugin version (for example `NOT_IMPLEMENTED` from 1.x,
+    /// shipped through a live update) must not reach callers as an undocumented code.
     func handleBridgeMessage(requestId: String, emoji: String?, errorCode: String?) {
-        settle(requestId: requestId, emoji: emoji, errorCode: errorCode)
+        settle(requestId: requestId, emoji: emoji, errorCode: errorCode == nil ? nil : ErrorCodes.webUnavailable)
     }
 
     /// Force-dismisses a still-pending presentation (e.g. on app backgrounding).
     func dismiss(requestId: String) {
-        jsEvaluator("window.__CapacitorEmojiPickerDismissWeb && window.__CapacitorEmojiPickerDismissWeb('\(requestId)')") {}
+        jsEvaluator("window.__CapacitorEmojiPickerDismissWeb && window.__CapacitorEmojiPickerDismissWeb('\(requestId)')") { _ in }
         settle(requestId: requestId, emoji: nil, errorCode: nil)
     }
 
@@ -98,8 +104,8 @@ final class WebFallbackEmojiPickerPresenter: EmojiPickerPresenter {
     /// dismissal, e.g. backgrounding).
     private func handleTimeout(requestId: String) {
         guard let request = pending[requestId], !request.evalAcknowledged else { return }
-        jsEvaluator("window.__CapacitorEmojiPickerDismissWeb && window.__CapacitorEmojiPickerDismissWeb('\(requestId)')") {}
-        settle(requestId: requestId, emoji: nil, errorCode: ErrorCodes.notImplemented)
+        jsEvaluator("window.__CapacitorEmojiPickerDismissWeb && window.__CapacitorEmojiPickerDismissWeb('\(requestId)')") { _ in }
+        settle(requestId: requestId, emoji: nil, errorCode: ErrorCodes.webUnavailable)
     }
 
     private func settle(requestId: String, emoji: String?, errorCode: String?) {
@@ -113,19 +119,23 @@ final class WebFallbackEmojiPickerPresenter: EmojiPickerPresenter {
     }
 
     /// Hand-rolled instead of `JSONSerialization`: `size`/`position`/`theme` are always one of a
-    /// small fixed set of ASCII enum values, and `backdrop.color` is a hex string matched against
-    /// a strict pattern, all validated/defaulted when the plugin call is parsed, never arbitrary
+    /// small fixed set of ASCII enum values, and `backdrop.color` and `locale` are matched against
+    /// strict patterns, all validated/defaulted when the plugin call is parsed, never arbitrary
     /// user text, so plain string interpolation is safe here.
-    private static func encodeOptionsJson(
-        dismissOnBackdropTap: Bool,
-        closeButton: EmojiCloseButtonOptions,
-        backdrop: EmojiBackdropOptions,
-        theme: String
-    ) -> String {
-        "{\"dismissOnBackdropTap\":\(dismissOnBackdropTap),"
+    private static func encodeOptionsJson(_ options: EmojiPickerPresentOptions) -> String {
+        let closeButton = options.closeButton
+        let backdrop = options.backdrop
+        var json = "{\"dismissOnBackdropTap\":\(options.dismissOnBackdropTap),"
             + "\"closeButton\":{\"size\":\"\(closeButton.size)\",\"position\":\"\(closeButton.position)\",\"hidden\":\(closeButton.hidden)},"
             + "\"backdrop\":{\"color\":\"\(backdrop.color)\",\"blur\":\(backdrop.blur)},"
-            + "\"theme\":\"\(theme)\"}"
+            + "\"theme\":\"\(options.theme)\""
+        if let locale = options.locale {
+            json += ",\"locale\":\"\(locale)\""
+        }
+        if let skinTone = options.skinTone {
+            json += ",\"skinTone\":\(skinTone)"
+        }
+        return json + "}"
     }
 
     private struct PendingRequest {

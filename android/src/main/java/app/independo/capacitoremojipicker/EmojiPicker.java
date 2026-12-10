@@ -4,6 +4,7 @@ import android.webkit.ValueCallback;
 import app.independo.capacitoremojipicker.core.EmojiBackdropOptions;
 import app.independo.capacitoremojipicker.core.EmojiCloseButtonOptions;
 import app.independo.capacitoremojipicker.core.EmojiPickerCallback;
+import app.independo.capacitoremojipicker.core.EmojiPickerPresentOptions;
 import app.independo.capacitoremojipicker.core.EmojiPickerResult;
 import app.independo.capacitoremojipicker.presenter.DefaultEmojiPickerDialogFactory;
 import app.independo.capacitoremojipicker.presenter.DispatchingEmojiPickerPresenter;
@@ -43,7 +44,7 @@ public class EmojiPicker extends Plugin {
         EmojiPickerPresenter nativePresenter =
             new NativeEmojiPickerPresenter(this::getActivity, new DefaultEmojiPickerDialogFactory());
         WebFallbackEmojiPickerPresenter webFallbackPresenter = new WebFallbackEmojiPickerPresenter(
-            (js, onEvaluated) -> getBridge().eval(js, (ValueCallback<String>) value -> onEvaluated.run()),
+            (js, onEvaluated) -> getBridge().eval(js, (ValueCallback<String>) onEvaluated::accept),
             this::getActivity
         );
         getBridge().getWebView().addJavascriptInterface(
@@ -70,15 +71,21 @@ public class EmojiPicker extends Plugin {
         String backdropColor = backdropObject != null ? backdropObject.getString("color", DEFAULT_BACKDROP_COLOR) : DEFAULT_BACKDROP_COLOR;
         EmojiBackdropOptions backdrop = new EmojiBackdropOptions(
             backdropColor != null && HEX_COLOR_PATTERN.matcher(backdropColor).matches() ? backdropColor : DEFAULT_BACKDROP_COLOR,
-            backdropObject != null ? backdropObject.optInt("blur", 0) : 0
+            EmojiBackdropOptions.sanitizeBlur(backdropObject != null ? backdropObject.opt("blur") : null)
         );
         String theme = call.getString("theme", "system");
-        service.present(
+        EmojiPickerPresentOptions options = new EmojiPickerPresentOptions(
             presentation,
-            dismissOnBackdropTap,
             closeButton,
             backdrop,
+            dismissOnBackdropTap,
             VALID_THEMES.contains(theme) ? theme : "system",
+            // Only the web picker uses these; the native picker follows the device settings.
+            EmojiPickerPresentOptions.sanitizeLocale(call.getData().opt("locale")),
+            EmojiPickerPresentOptions.sanitizeSkinTone(call.getData().opt("skinTone"))
+        );
+        service.present(
+            options,
             new EmojiPickerCallback() {
                 @Override
                 public void onResult(EmojiPickerResult result) {

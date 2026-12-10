@@ -48,33 +48,20 @@ final class NativeEmojiPickerPresenter: EmojiPickerPresenter {
     }
 
     func present(options: EmojiPickerPresentOptions, completion: @escaping (Result<EmojiPickerResult, EmojiPickerError>) -> Void) {
-        guard options.presentation == "auto" else {
-            // 'web' (and any future non-native presentation) isn't implemented on iOS yet;
-            // honestly reject rather than silently showing the native picker instead.
-            completion(.failure(EmojiPickerError(code: ErrorCodes.notImplemented)))
-            return
-        }
-
         // Capacitor iOS plugin calls are not guaranteed to arrive on the main thread, but
         // UIViewController/UITextField/UIWindow are main-thread-only APIs. Unconditionally hop -
         // unlike Android's Activity-based branch, the provider closure here is always safe to call
         // from any thread, so there's no "no UI to touch" case to special-case around.
         DispatchQueue.main.async { [weak self] in
             self?.presentOnMainThread(
-                closeButton: options.closeButton,
-                backdrop: options.backdrop,
-                dismissOnBackdropTap: options.dismissOnBackdropTap,
-                theme: options.theme,
+                options: options,
                 completion: completion
             )
         }
     }
 
     private func presentOnMainThread(
-        closeButton: EmojiCloseButtonOptions,
-        backdrop: EmojiBackdropOptions,
-        dismissOnBackdropTap: Bool,
-        theme: String,
+        options: EmojiPickerPresentOptions,
         completion: @escaping (Result<EmojiPickerResult, EmojiPickerError>) -> Void
     ) {
         let host = hostViewControllerProvider()
@@ -95,10 +82,7 @@ final class NativeEmojiPickerPresenter: EmojiPickerPresenter {
         presentation.owner = self
         presentation.start(
             host: host,
-            closeButton: closeButton,
-            backdrop: backdrop,
-            dismissOnBackdropTap: dismissOnBackdropTap,
-            theme: theme,
+            options: options,
             factory: factory
         )
     }
@@ -119,18 +103,12 @@ final class NativeEmojiPickerPresenter: EmojiPickerPresenter {
 
         func start(
             host: UIViewController,
-            closeButton: EmojiCloseButtonOptions,
-            backdrop: EmojiBackdropOptions,
-            dismissOnBackdropTap: Bool,
-            theme: String,
+            options: EmojiPickerPresentOptions,
             factory: EmojiKeyboardPresentationFactory
         ) {
             let createdHandle = factory.create(
                 hostViewController: host,
-                closeButtonOptions: closeButton,
-                backdropOptions: backdrop,
-                dismissOnBackdropTap: dismissOnBackdropTap,
-                theme: theme,
+                options: options,
                 listener: self
             )
 

@@ -12,8 +12,8 @@
     "type": "git",
     "url": "https://github.com/independo-gmbh/capacitor-emoji-picker.git"
   },
-  "description": "Emoji picker plugin for Capacitor 8 with native Android support, iOS system emoji keyboard integration, and a web fallback.",
-  "version": "1.3.9",
+  "description": "Emoji picker plugin for Capacitor 9 with native Android support, iOS system emoji keyboard integration, and a web fallback.",
+  "version": "9.0.0-dev.6",
   "packageManager": "pnpm@11.8.0",
   "devDependencies": {
     "@capacitor/android": "catalog:",
@@ -22,8 +22,7 @@
     "@capacitor/ios": "catalog:",
     "@eslint/js": "10.0.1",
     "@ionic/prettier-config": "^4.0.0",
-    "@ionic/swiftlint-config": "^2.0.0",
-    "@rollup/plugin-json": "^6.1.0",
+    "@rollup/plugin-json": "^6.2.0",
     "@rollup/plugin-node-resolve": "^16.0.3",
     "@saithodev/semantic-release-backmerge": "^4.0.1",
     "@semantic-release/changelog": "^7.0.0",
@@ -35,9 +34,8 @@
     "globals": "17.15.0",
     "jest": "^30.5.2",
     "jest-environment-jsdom": "^30.5.2",
-    "rollup": "^4.69.2",
-    "semantic-release": "^26.0.1",
-    "swiftlint": "^2.0.0",
+    "rollup": "^4.70.1",
+    "semantic-release": "^26.0.2",
     "ts-jest": "^29.4.15",
     "typescript": "^6.0.3",
     "typescript-eslint": "8.74.0"
@@ -54,10 +52,31 @@
     "dist/",
     "IndependoCapacitorEmojiPicker.podspec",
     "ios/Sources",
-    "Package.swift"
+    "Package.swift",
+    "android/proguard-rules.pro"
   ],
   "author": "Independo GmbH",
   "types": "dist/esm/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/esm/index.d.ts",
+      "import": "./dist/esm/index.js",
+      "require": "./dist/plugin.cjs.js"
+    },
+    "./locales/*": {
+      "types": "./dist/esm/platform/web/locales/*.d.ts",
+      "import": "./dist/esm/platform/web/locales/*.js",
+      "default": "./dist/esm/platform/web/locales/*.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "typesVersions": {
+    "*": {
+      "locales/*": [
+        "dist/esm/platform/web/locales/*.d.ts"
+      ]
+    }
+  },
   "bugs": {
     "url": "https://github.com/independo-gmbh/capacitor-emoji-picker/issues"
   },
@@ -78,16 +97,17 @@
     "test:android": "node scripts/verify-android.js testDebugUnitTest",
     "test:android:coverage": "node scripts/verify-android.js testDebugUnitTest jacocoTestReport",
     "test:ios": "node scripts/test-ios.js",
+    "test:consumer:android": "pnpm run build && node scripts/test-consumer-app.js android",
+    "test:consumer:ios": "pnpm run build && node scripts/test-consumer-app.js ios",
     "test:ios:coverage": "node scripts/test-ios.js --coverage --result-bundle-path coverage/ios.xcresult && node scripts/xccov-to-cobertura.js --xcresult coverage/ios.xcresult --output coverage/ios-cobertura.xml",
     "eslint": "eslint \"src/**/*.ts\" \"test/**/*.ts\" \"example/**/*.ts\"",
     "clean": "rm -rf dist",
-    "swiftlint": "node-swiftlint",
-    "docgen": "docgen --api EmojiPickerPlugin --output-readme README.md --output-json dist/docs.json",
+    "swiftlint": "swiftlint lint --config .swiftlint.yml --strict",
+    "docgen": "docgen --api EmojiPickerPlugin --output-readme docs/api.md --output-json dist/docs.json",
     "fmt": "pnpm run eslint --fix",
     "test:release": "node scripts/test-release-backmerge.mjs"
   },
   "name": "@independo/capacitor-emoji-picker",
-  "swiftlint": "@ionic/swiftlint-config",
   "license": "MIT",
   "keywords": [
     "capacitor",
@@ -116,7 +136,7 @@
     }
   ],
   "peerDependencies": {
-    "@capacitor/core": ">=8.0.0"
+    "@capacitor/core": "^9.0.0"
   },
   "module": "dist/esm/index.js",
   "dependencies": {

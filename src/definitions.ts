@@ -20,6 +20,21 @@ export type EmojiPickerTheme = 'system' | 'light' | 'dark';
 export type EmojiPickerLocale = EmojiPickerLocaleCode | (string & {});
 
 /**
+ * Skin tone: `0` = none/default, `1`-`5` = light through dark.
+ */
+export type EmojiPickerSkinTone = 0 | 1 | 2 | 3 | 4 | 5;
+
+/**
+ * Error code `present()` rejects with, as `error.code` (and `error.message`) on every platform.
+ *
+ * `ALREADY_PRESENTING`: `present()` was called while a picker was already active.
+ * `NATIVE_UNAVAILABLE`: the native picker could not be presented.
+ * `WEB_UNAVAILABLE`: the web picker code or its emoji dataset failed to load, or the native app's
+ * web bridge did not respond.
+ */
+export type EmojiPickerErrorCode = 'ALREADY_PRESENTING' | 'NATIVE_UNAVAILABLE' | 'WEB_UNAVAILABLE';
+
+/**
  * Options for presenting the emoji picker.
  */
 export interface EmojiPickerOptions {
@@ -62,40 +77,42 @@ export interface EmojiPickerOptions {
     /**
      * BCP-47-ish locale code for the emoji dataset/UI strings (e.g. `'en'`, `'de'`, `'fr'`).
      *
-     * Web only — ignored on iOS/Android, which follow the device locale automatically via the
-     * system emoji keyboard/`androidx.emoji2.emojipicker`. `'en'` is the only locale bundled and
-     * available offline by default; any other locale is fetched from a CDN at present-time unless
-     * registered ahead of time via `registerEmojiLocale`.
+     * Used by the web picker, including the web picker shown inside iOS/Android apps
+     * (`presentation: 'web'`, or the `'auto'` fallback). The native iOS emoji keyboard and the
+     * Android `androidx.emoji2.emojipicker` ignore it and follow the device locale. Register the
+     * locale in the app's web code. `'en'` is bundled. Every other locale
+     * must be registered with `registerEmojiLocale` first; an unregistered locale shows `'en'`.
+     * The web picker never makes a network request for its dataset.
      *
-     * Every locale `emoji-picker-element-data` ships is available as an individual loader module
-     * (e.g. `en-gb`, `pt`, `zh-hant`, ...) under
-     * `@independo/capacitor-emoji-picker/dist/esm/platform/web/locales/` (for example
-     * `.../locales/pt`); its default export carries its own code as a typed `.locale`
-     * property. An app can register — and pass to this option — any of them offline without a CDN dependency by importing only the ones it needs:
+     * Every locale `emoji-picker-element-data` ships is available as a loader module under
+     * `@independo/capacitor-emoji-picker/locales/<code>` (e.g. `en-gb`, `pt`, `zh-hant`). Its
+     * default export carries its own code as a typed `.locale` property and is loaded lazily the
+     * first time the picker shows that locale:
      * ```ts
-     * import { registerEmojiLocale } from '@independo/capacitor-emoji-picker';
-     * import ptLocale from '@independo/capacitor-emoji-picker/dist/esm/platform/web/locales/pt';
-     * registerEmojiLocale(ptLocale.locale, await ptLocale());
+     * import { EmojiPicker, registerEmojiLocale } from '@independo/capacitor-emoji-picker';
+     * import ptLocale from '@independo/capacitor-emoji-picker/locales/pt';
+     * registerEmojiLocale(ptLocale);
      * EmojiPicker.present({ locale: ptLocale.locale });
      * ```
-     * Import the per-locale module, not the `.../locales` index: a bundler tree-shakes the unused
-     * loaders of the index from the module graph, but bundlers such as esbuild still write every
-     * locale's dataset file (~14 MB in total) into the build output. This is a deep import rather
-     * than a root-level export deliberately: the package root is also the standalone
-     * `dist/plugin.js` bundle's entry point, which inlines every dynamic import it can reach
-     * (there's no code-splitting in that single-file build).
+     * Import each locale module on its own, not the `locales/index` barrel: a bundler tree-shakes
+     * the unused loaders of the barrel from the module graph, but bundlers such as esbuild still
+     * write every locale's dataset file (~14 MB in total) into the build output. Locales are a
+     * subpath rather than a root-level export deliberately: the package root is also the
+     * standalone `dist/plugin.js` bundle's entry point, which inlines every dynamic import it can
+     * reach (there's no code-splitting in that single-file build).
      * @default 'en'
      */
     locale?: EmojiPickerLocale;
     /**
      * Seeds the picker's starting skin tone (`0` = none/default, `1`-`5` = light through dark).
      *
-     * Web only — iOS/Android use the OS's own last-selected skin tone. On web, the underlying
+     * Used by the web picker, including the web picker shown inside iOS/Android apps; the native
+     * pickers use the OS's own last-selected skin tone. On web, the underlying
      * picker persists the user's own choice after this via IndexedDB (keyed by `locale`), so this
      * only affects the very first render for a given locale/origin.
      * @default 0
      */
-    skinTone?: 0 | 1 | 2 | 3 | 4 | 5;
+    skinTone?: EmojiPickerSkinTone;
 }
 
 /**
@@ -169,7 +186,8 @@ export interface EmojiPickerPlugin {
      *
      * @param options The options for the presentation.
      * @returns A promise that resolves to an EmojiPickerResult.
-     * @throws Error with code `ALREADY_PRESENTING` if a picker is already active.
+     * @throws An error whose `code` is an `EmojiPickerErrorCode`: `ALREADY_PRESENTING` if a picker is
+     * already active, `NATIVE_UNAVAILABLE` or `WEB_UNAVAILABLE` if no picker could be presented.
      */
     present(options?: EmojiPickerOptions): Promise<EmojiPickerResult>;
 }

@@ -6,6 +6,7 @@ import androidx.lifecycle.LifecycleOwner;
 import app.independo.capacitoremojipicker.core.EmojiBackdropOptions;
 import app.independo.capacitoremojipicker.core.EmojiCloseButtonOptions;
 import app.independo.capacitoremojipicker.core.EmojiPickerCallback;
+import app.independo.capacitoremojipicker.core.EmojiPickerPresentOptions;
 import app.independo.capacitoremojipicker.core.EmojiPickerResult;
 import app.independo.capacitoremojipicker.core.ErrorCodes;
 
@@ -60,23 +61,9 @@ public class NativeEmojiPickerPresenter implements EmojiPickerPresenter {
     }
 
     @Override
-    public void present(
-        String presentation,
-        boolean dismissOnBackdropTap,
-        EmojiCloseButtonOptions closeButton,
-        EmojiBackdropOptions backdrop,
-        String theme,
-        EmojiPickerCallback callback
-    ) {
-        if (!"auto".equals(presentation)) {
-            // 'web' (and any future non-native presentation) isn't implemented on Android yet;
-            // honestly reject rather than silently showing the native picker instead.
-            callback.onError(ErrorCodes.NOT_IMPLEMENTED);
-            return;
-        }
-
+    public void present(EmojiPickerPresentOptions options, EmojiPickerCallback callback) {
         Activity activity = activityProvider.get();
-        Runnable work = () -> presentOnUiThread(activity, dismissOnBackdropTap, backdrop, theme, callback);
+        Runnable work = () -> presentOnUiThread(activity, options.dismissOnBackdropTap, options.backdrop, options.theme, callback);
         // Capacitor invokes @PluginMethod handlers on a background "CapacitorPlugins" thread, but
         // BottomSheetDialog#show() and Lifecycle#addObserver() are UI-thread-only APIs. Hop onto the
         // UI thread whenever we have a real Activity to hop through; a null Activity means there's no

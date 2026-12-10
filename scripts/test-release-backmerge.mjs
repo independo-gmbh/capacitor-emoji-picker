@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
-import {mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
+import {mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
@@ -20,13 +20,14 @@ git('config', 'user.name', 'Release fixture');
 git('config', 'commit.gpgsign', 'false');
 git('config', 'core.hooksPath', '/dev/null');
 git('checkout', '-b', 'main');
-write('README.md', 'base\n');
+mkdirSync(join(cwd, 'docs'));
+write('docs/api.md', 'base\n');
 git('add', '.');
 git('commit', '-m', 'initial');
 git('branch', 'dev');
 git('push', 'origin', 'main', 'dev');
 
-write('README.md', 'generated release documentation\n');
+write('docs/api.md', 'generated release documentation\n');
 git('add', '.');
 git('commit', '-m', 'chore(release): fixture [skip ci]');
 const release = git('rev-parse', 'HEAD');
@@ -38,7 +39,7 @@ git('commit', '-m', 'feat: concurrent work');
 const devWork = git('rev-parse', 'HEAD');
 git('push', 'origin', 'dev');
 git('checkout', 'main');
-write('README.md', 'publish-time mutation\n');
+write('docs/api.md', 'publish-time mutation\n');
 
 const config = JSON.parse(readFileSync('.releaserc', 'utf8')).plugins.find(
     entry => Array.isArray(entry) && entry[0] === '@saithodev/semantic-release-backmerge',
@@ -62,6 +63,6 @@ git('merge-base', '--is-ancestor', release, 'dev');
 git('merge-base', '--is-ancestor', devWork, 'dev');
 assert.equal(git('ls-remote', remote, 'refs/heads/dev').split(/\s/)[0], git('rev-parse', 'HEAD'));
 assert.equal(readFileSync(join(cwd, 'new-work.txt'), 'utf8'), 'concurrent dev work\n');
-assert.equal(readFileSync(join(cwd, 'README.md'), 'utf8'), 'generated release documentation\n');
+assert.equal(readFileSync(join(cwd, 'docs/api.md'), 'utf8'), 'generated release documentation\n');
 rmSync(root, {recursive: true, force: true});
-console.log('PASS: release README and concurrent dev work survive backmerge; publish mutation stays stashed.');
+console.log('PASS: release API docs and concurrent dev work survive backmerge; publish mutation stays stashed.');

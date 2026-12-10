@@ -4,8 +4,20 @@ import XCTest
 
 private let defaultCloseButton = EmojiCloseButtonOptions(size: "large", position: "right", hidden: false)
 private let defaultBackdrop = EmojiBackdropOptions(color: "#00000066", blur: 0)
-private let autoOptions = EmojiPickerPresentOptions(presentation: "auto", closeButton: defaultCloseButton, backdrop: defaultBackdrop, dismissOnBackdropTap: true, theme: "system")
-private let webOptions = EmojiPickerPresentOptions(presentation: "web", closeButton: defaultCloseButton, backdrop: defaultBackdrop, dismissOnBackdropTap: true, theme: "system")
+private let autoOptions = EmojiPickerPresentOptions(
+    presentation: "auto",
+    closeButton: defaultCloseButton,
+    backdrop: defaultBackdrop,
+    dismissOnBackdropTap: true,
+    theme: "system"
+)
+private let webOptions = EmojiPickerPresentOptions(
+    presentation: "web",
+    closeButton: defaultCloseButton,
+    backdrop: defaultBackdrop,
+    dismissOnBackdropTap: true,
+    theme: "system"
+)
 
 /// A factory that captures the listener/handle/options passed to it so tests can drive them manually.
 private final class FakeEmojiKeyboardPresentationFactory: EmojiKeyboardPresentationFactory {
@@ -19,18 +31,15 @@ private final class FakeEmojiKeyboardPresentationFactory: EmojiKeyboardPresentat
 
     func create(
         hostViewController: UIViewController,
-        closeButtonOptions: EmojiCloseButtonOptions,
-        backdropOptions: EmojiBackdropOptions,
-        dismissOnBackdropTap: Bool,
-        theme: String,
+        options: EmojiPickerPresentOptions,
         listener: EmojiKeyboardPresentationListener
     ) -> EmojiKeyboardPresentationHandle {
         createCount += 1
         capturedListener = listener
-        lastCloseButtonOptions = closeButtonOptions
-        lastBackdropOptions = backdropOptions
-        lastDismissOnBackdropTap = dismissOnBackdropTap
-        lastTheme = theme
+        lastCloseButtonOptions = options.closeButton
+        lastBackdropOptions = options.backdrop
+        lastDismissOnBackdropTap = options.dismissOnBackdropTap
+        lastTheme = options.theme
         let handle = FakeEmojiKeyboardPresentationHandle()
         lastHandle = handle
         return handle
@@ -194,32 +203,6 @@ final class NativeEmojiPickerPresenterTests: XCTestCase {
         XCTAssertEqual(secondEmoji, "🎉")
     }
 
-    func testWebPresentationReportsNotImplementedAndNeverTouchesHostOrFactory() {
-        let factory = FakeEmojiKeyboardPresentationFactory()
-        var hostProviderCalled = false
-        let presenter = NativeEmojiPickerPresenter(
-            hostViewControllerProvider: {
-                hostProviderCalled = true
-                return nil
-            },
-            factory: factory,
-            availabilityChecker: { _ in true }
-        )
-
-        var callCount = 0
-        var capturedError: EmojiPickerError?
-        presenter.present(options: webOptions) { result in
-            callCount += 1
-            if case .failure(let error) = result { capturedError = error }
-        }
-
-        // 'web' is rejected synchronously, before any main-thread hop.
-        XCTAssertEqual(capturedError?.code, ErrorCodes.notImplemented)
-        XCTAssertEqual(callCount, 1)
-        XCTAssertFalse(hostProviderCalled)
-        XCTAssertEqual(factory.createCount, 0)
-    }
-
     func testFactoryUnavailableCallbackResultsInNativeUnavailableAndPresenterRemainsUsable() {
         let factory = FakeEmojiKeyboardPresentationFactory()
         let presenter = NativeEmojiPickerPresenter(
@@ -280,7 +263,13 @@ final class NativeEmojiPickerPresenterTests: XCTestCase {
 
         let closeButton = EmojiCloseButtonOptions(size: "small", position: "left", hidden: true)
         presenter.present(
-            options: EmojiPickerPresentOptions(presentation: "auto", closeButton: closeButton, backdrop: defaultBackdrop, dismissOnBackdropTap: false, theme: "system")
+            options: EmojiPickerPresentOptions(
+                presentation: "auto",
+                closeButton: closeButton,
+                backdrop: defaultBackdrop,
+                dismissOnBackdropTap: false,
+                theme: "system"
+            )
         ) { _ in }
         pumpMainQueue()
 
@@ -300,12 +289,18 @@ final class NativeEmojiPickerPresenterTests: XCTestCase {
 
         let backdrop = EmojiBackdropOptions(color: "#112233aa", blur: 8)
         presenter.present(
-            options: EmojiPickerPresentOptions(presentation: "auto", closeButton: defaultCloseButton, backdrop: backdrop, dismissOnBackdropTap: true, theme: "system")
+            options: EmojiPickerPresentOptions(
+                presentation: "auto",
+                closeButton: defaultCloseButton,
+                backdrop: backdrop,
+                dismissOnBackdropTap: true,
+                theme: "system"
+            )
         ) { _ in }
         pumpMainQueue()
 
         XCTAssertEqual(factory.lastBackdropOptions?.color, "#112233aa")
-        XCTAssertEqual(factory.lastBackdropOptions?.blur, 8)
+        XCTAssertEqual(factory.lastBackdropOptions?.blur, 8.0)
     }
 
     func testThemeIsForwardedToFactory() {
@@ -317,7 +312,13 @@ final class NativeEmojiPickerPresenterTests: XCTestCase {
         )
 
         presenter.present(
-            options: EmojiPickerPresentOptions(presentation: "auto", closeButton: defaultCloseButton, backdrop: defaultBackdrop, dismissOnBackdropTap: true, theme: "dark")
+            options: EmojiPickerPresentOptions(
+                presentation: "auto",
+                closeButton: defaultCloseButton,
+                backdrop: defaultBackdrop,
+                dismissOnBackdropTap: true,
+                theme: "dark"
+            )
         ) { _ in }
         pumpMainQueue()
 

@@ -4,21 +4,33 @@ import XCTest
 
 private let closeButton = EmojiCloseButtonOptions(size: "medium", position: "right", hidden: false)
 private let defaultBackdrop = EmojiBackdropOptions(color: "#00000066", blur: 0)
-private let webOptions = EmojiPickerPresentOptions(presentation: "web", closeButton: closeButton, backdrop: defaultBackdrop, dismissOnBackdropTap: true, theme: "system")
+private let webOptions = EmojiPickerPresentOptions(
+    presentation: "web",
+    closeButton: closeButton,
+    backdrop: defaultBackdrop,
+    dismissOnBackdropTap: true,
+    theme: "system"
+)
 
 /// Captures every script evaluated instead of touching a real `WKWebView`.
 private final class FakeJsEvaluator {
     var evaluated: [String] = []
-    var completions: [() -> Void] = []
+    var completions: [(Any?) -> Void] = []
 
-    func eval(_ js: String, _ completion: @escaping () -> Void) {
-        evaluated.append(js)
+    func eval(_ script: String, _ completion: @escaping (Any?) -> Void) {
+        evaluated.append(script)
         completions.append(completion)
     }
 
-    /// Simulates the script at the given index having started executing in the webview.
+    /// Simulates the JS entry point at the given index acknowledging that it started.
     func fireEvalCompleted(_ index: Int) {
-        completions[index]()
+        completions[index](true)
+    }
+
+    /// Simulates the script at the given index finishing with `result`, as `evaluateJavaScript`
+    /// reports it (`nil` when the script threw).
+    func fireEvalCompleted(_ index: Int, result: Any?) {
+        completions[index](result)
     }
 }
 
@@ -37,8 +49,8 @@ private final class FakeScheduler {
 
 /// Extracts the `requestId` this presenter generated from the evaluated JS string, e.g.
 /// `"window.__CapacitorEmojiPickerPresentWeb('<id>', '...')"`.
-private func requestId(from js: String) -> String {
-    let afterOpenParen = js.components(separatedBy: "('")[1]
+private func requestId(from script: String) -> String {
+    let afterOpenParen = script.components(separatedBy: "('")[1]
     return String(afterOpenParen.prefix(while: { $0 != "'" }))
 }
 
@@ -63,22 +75,28 @@ final class WebFallbackEmojiPickerPresenterTests: XCTestCase {
         flushMainQueue()
 
         XCTAssertEqual(evaluator.evaluated.count, 1)
-        let js = evaluator.evaluated[0]
-        XCTAssertTrue(js.contains("window.__CapacitorEmojiPickerPresentWeb("))
-        XCTAssertTrue(js.contains("\"dismissOnBackdropTap\":true"))
-        XCTAssertTrue(js.contains("\"size\":\"medium\""))
-        XCTAssertTrue(js.contains("\"position\":\"right\""))
-        XCTAssertTrue(js.contains("\"hidden\":false"))
-        XCTAssertTrue(js.contains("\"color\":\"#00000066\""))
-        XCTAssertTrue(js.contains("\"blur\":0"))
-        XCTAssertTrue(js.contains("\"theme\":\"system\""))
+        let script = evaluator.evaluated[0]
+        XCTAssertTrue(script.contains("window.__CapacitorEmojiPickerPresentWeb("))
+        XCTAssertTrue(script.contains("\"dismissOnBackdropTap\":true"))
+        XCTAssertTrue(script.contains("\"size\":\"medium\""))
+        XCTAssertTrue(script.contains("\"position\":\"right\""))
+        XCTAssertTrue(script.contains("\"hidden\":false"))
+        XCTAssertTrue(script.contains("\"color\":\"#00000066\""))
+        XCTAssertTrue(script.contains("\"blur\":0.0"))
+        XCTAssertTrue(script.contains("\"theme\":\"system\""))
     }
 
     func testEvaluatesJsWithTheForcedTheme() {
         let evaluator = FakeJsEvaluator()
         let scheduler = FakeScheduler()
         let presenter = WebFallbackEmojiPickerPresenter(jsEvaluator: evaluator.eval, scheduler: scheduler.schedule)
-        let darkOptions = EmojiPickerPresentOptions(presentation: "web", closeButton: closeButton, backdrop: defaultBackdrop, dismissOnBackdropTap: true, theme: "dark")
+        let darkOptions = EmojiPickerPresentOptions(
+            presentation: "web",
+            closeButton: closeButton,
+            backdrop: defaultBackdrop,
+            dismissOnBackdropTap: true,
+            theme: "dark"
+        )
 
         presenter.present(options: darkOptions) { _ in }
         flushMainQueue()
@@ -114,14 +132,80 @@ final class WebFallbackEmojiPickerPresenterTests: XCTestCase {
         let expectation = expectation(description: "rejected")
         presenter.present(options: webOptions) { result in
             if case .failure(let error) = result {
-                XCTAssertEqual(error.code, ErrorCodes.notImplemented)
+                XCTAssertEqual(error.code, ErrorCodes.webUnavailable)
                 expectation.fulfill()
             }
         }
         flushMainQueue()
 
         let id = requestId(from: evaluator.evaluated[0])
-        presenter.handleBridgeMessage(requestId: id, emoji: nil, errorCode: ErrorCodes.notImplemented)
+        presenter.handleBridgeMessage(requestId: id, emoji: nil, errorCode: ErrorCodes.webUnavailable)
+
+        wait(for: [expectation], timeout: 1)
+    }
+
+    func testEncodesLocaleAndSkinToneForTheWebPicker() {
+        let evaluator = FakeJsEvaluator()
+        let scheduler = FakeScheduler()
+        let presenter = WebFallbackEmojiPickerPresenter(jsEvaluator: evaluator.eval, scheduler: scheduler.schedule)
+        var options = webOptions
+        options.locale = "de"
+        options.skinTone = 2
+
+        presenter.present(options: options) { _ in }
+        flushMainQueue()
+
+        XCTAssertTrue(evaluator.evaluated[0].contains("\"locale\":\"de\""))
+        XCTAssertTrue(evaluator.evaluated[0].contains("\"skinTone\":2"))
+    }
+
+    func testOmitsLocaleAndSkinToneWhenUnset() {
+        let evaluator = FakeJsEvaluator()
+        let scheduler = FakeScheduler()
+        let presenter = WebFallbackEmojiPickerPresenter(jsEvaluator: evaluator.eval, scheduler: scheduler.schedule)
+
+        presenter.present(options: webOptions) { _ in }
+        flushMainQueue()
+
+        XCTAssertFalse(evaluator.evaluated[0].contains("locale"))
+        XCTAssertFalse(evaluator.evaluated[0].contains("skinTone"))
+    }
+
+    func testEncodesFractionalBlurUnchanged() {
+        let evaluator = FakeJsEvaluator()
+        let scheduler = FakeScheduler()
+        let presenter = WebFallbackEmojiPickerPresenter(jsEvaluator: evaluator.eval, scheduler: scheduler.schedule)
+        let options = EmojiPickerPresentOptions(
+            presentation: "web",
+            closeButton: webOptions.closeButton,
+            backdrop: EmojiBackdropOptions(color: "#00000066", blur: 8.5),
+            dismissOnBackdropTap: true,
+            theme: "system"
+        )
+
+        presenter.present(options: options) { _ in }
+        flushMainQueue()
+
+        XCTAssertTrue(evaluator.evaluated[0].contains("\"blur\":8.5"))
+    }
+
+    func testHandleBridgeMessageMapsAnUndocumentedErrorCodeToWebUnavailable() {
+        let evaluator = FakeJsEvaluator()
+        let scheduler = FakeScheduler()
+        let presenter = WebFallbackEmojiPickerPresenter(jsEvaluator: evaluator.eval, scheduler: scheduler.schedule)
+
+        let expectation = expectation(description: "rejected")
+        presenter.present(options: webOptions) { result in
+            if case .failure(let error) = result {
+                XCTAssertEqual(error.code, ErrorCodes.webUnavailable)
+                expectation.fulfill()
+            }
+        }
+        flushMainQueue()
+
+        // e.g. a web bundle built against 1.x, shipped to a 9.x binary through a live update.
+        let id = requestId(from: evaluator.evaluated[0])
+        presenter.handleBridgeMessage(requestId: id, emoji: nil, errorCode: "NOT_IMPLEMENTED")
 
         wait(for: [expectation], timeout: 1)
     }
@@ -147,7 +231,7 @@ final class WebFallbackEmojiPickerPresenterTests: XCTestCase {
         let expectation = expectation(description: "timed out")
         presenter.present(options: webOptions) { result in
             if case .failure(let error) = result {
-                XCTAssertEqual(error.code, ErrorCodes.notImplemented)
+                XCTAssertEqual(error.code, ErrorCodes.webUnavailable)
                 expectation.fulfill()
             }
         }
@@ -177,6 +261,40 @@ final class WebFallbackEmojiPickerPresenterTests: XCTestCase {
         // Even though the timeout would have fired by now in the old behavior, it must not -
         // simulating "the user took longer than the timeout to pick".
         scheduler.fire()
+    }
+
+    func testEvaluationThatThrowsRejectsWebUnavailableRightAway() {
+        let evaluator = FakeJsEvaluator()
+        let scheduler = FakeScheduler()
+        let presenter = WebFallbackEmojiPickerPresenter(jsEvaluator: evaluator.eval, scheduler: scheduler.schedule)
+
+        var errorCode: String?
+        presenter.present(options: webOptions) { result in
+            if case .failure(let error) = result { errorCode = error.code }
+        }
+        flushMainQueue()
+
+        // e.g. `__CapacitorEmojiPickerPresentWeb` is missing after a webview reload.
+        evaluator.fireEvalCompleted(0, result: nil)
+
+        XCTAssertEqual(errorCode, ErrorCodes.webUnavailable)
+    }
+
+    func testEvaluationWithoutStartAcknowledgementRejectsWebUnavailableRightAway() {
+        let evaluator = FakeJsEvaluator()
+        let scheduler = FakeScheduler()
+        let presenter = WebFallbackEmojiPickerPresenter(jsEvaluator: evaluator.eval, scheduler: scheduler.schedule)
+
+        var errorCode: String?
+        presenter.present(options: webOptions) { result in
+            if case .failure(let error) = result { errorCode = error.code }
+        }
+        flushMainQueue()
+
+        // The JS entry point exists but no return bridge can receive its result.
+        evaluator.fireEvalCompleted(0, result: false)
+
+        XCTAssertEqual(errorCode, ErrorCodes.webUnavailable)
     }
 
     func testResultStillResolvesAfterEvalCompletionCancelsTheTimeout() {

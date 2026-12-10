@@ -87,7 +87,7 @@ describe('registerNativeWebBridge', () => {
         expect(postMessage).toHaveBeenCalledWith({ requestId: 'req-2', emoji: null, error: null });
     });
 
-    it('reports NOT_IMPLEMENTED when the picker element fails to load', async () => {
+    it('reports WEB_UNAVAILABLE when the picker element fails to load', async () => {
         const onWebResult = jest.fn();
         (window as unknown as Record<string, unknown>).CapacitorEmojiPickerAndroidBridge = { onWebResult };
 
@@ -99,17 +99,56 @@ describe('registerNativeWebBridge', () => {
         await flush();
         await flush();
 
-        expect(onWebResult).toHaveBeenCalledWith('req-3', null, 'NOT_IMPLEMENTED');
+        expect(onWebResult).toHaveBeenCalledWith('req-3', null, 'WEB_UNAVAILABLE');
     });
 
-    it('reports NOT_IMPLEMENTED synchronously without throwing when given malformed JSON', () => {
+    it('reports WEB_UNAVAILABLE synchronously without throwing when given malformed JSON', () => {
         const onWebResult = jest.fn();
         (window as unknown as Record<string, unknown>).CapacitorEmojiPickerAndroidBridge = { onWebResult };
 
         registerNativeWebBridge();
 
         expect(() => window.__CapacitorEmojiPickerPresentWeb?.('req-4', 'not valid json')).not.toThrow();
-        expect(onWebResult).toHaveBeenCalledWith('req-4', null, 'NOT_IMPLEMENTED');
+        expect(onWebResult).toHaveBeenCalledWith('req-4', null, 'WEB_UNAVAILABLE');
+    });
+
+    it('maps an unknown error message to WEB_UNAVAILABLE', async () => {
+        const onWebResult = jest.fn();
+        (window as unknown as Record<string, unknown>).CapacitorEmojiPickerAndroidBridge = { onWebResult };
+        const presenter = new WebEmojiPickerPresenter();
+        jest.spyOn(presenter, 'present').mockRejectedValue(new Error('boom'));
+
+        registerNativeWebBridge(() => presenter);
+        window.__CapacitorEmojiPickerPresentWeb?.('req-5', JSON.stringify({}));
+        await flush();
+
+        expect(onWebResult).toHaveBeenCalledWith('req-5', null, 'WEB_UNAVAILABLE');
+    });
+
+    it('acknowledges a started presentation by returning true', () => {
+        (window as unknown as Record<string, unknown>).CapacitorEmojiPickerAndroidBridge = { onWebResult: jest.fn() };
+        registerNativeWebBridge(() => new WebEmojiPickerPresenter({ createPickerElement: () => Promise.resolve(createFakePicker()) }));
+
+        expect(window.__CapacitorEmojiPickerPresentWeb?.('req-6', JSON.stringify({}))).toBe(true);
+    });
+
+    it('returns false and opens nothing when no native bridge can receive the result', async () => {
+        const present = jest.fn();
+        registerNativeWebBridge(() => ({ present }) as unknown as WebEmojiPickerPresenter);
+
+        expect(window.__CapacitorEmojiPickerPresentWeb?.('req-7', JSON.stringify({}))).toBe(false);
+        await flush();
+        expect(present).not.toHaveBeenCalled();
+    });
+
+    it('passes the locale and skin tone native forwards on to the web picker', () => {
+        (window as unknown as Record<string, unknown>).CapacitorEmojiPickerAndroidBridge = { onWebResult: jest.fn() };
+        const present = jest.fn(() => new Promise(() => undefined));
+        registerNativeWebBridge(() => ({ present }) as unknown as WebEmojiPickerPresenter);
+
+        window.__CapacitorEmojiPickerPresentWeb?.('req-8', JSON.stringify({ theme: 'dark', locale: 'de', skinTone: 2 }));
+
+        expect(present).toHaveBeenCalledWith(expect.objectContaining({ locale: 'de', skinTone: 2 }), expect.anything());
     });
 
     it('is idempotent across multiple calls', () => {

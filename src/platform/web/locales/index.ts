@@ -3,7 +3,7 @@
  *
  * Only `en` is wired up as the default bundled dataset (see `emoji-data-source.ts`, which loads it
  * lazily); every other export here is inert until a caller imports it. Prefer importing the
- * per-locale module directly (e.g. `import ptLocale from '.../dist/esm/platform/web/locales/pt'`):
+ * per-locale module directly (e.g. `import ptLocale from '@independo/capacitor-emoji-picker/locales/pt'`):
  * importing from this index is tree-shaken out of the bundle graph, but bundlers like esbuild still
  * emit every locale's dataset file into the build output.
  */

@@ -22,18 +22,18 @@ public class EmojiPicker: CAPPlugin, CAPBridgedPlugin {
     private static let validCloseButtonSizes: Set<String> = ["xSmall", "small", "medium", "large"]
     private static let validCloseButtonPositions: Set<String> = ["left", "center", "right"]
     private static let validThemes: Set<String> = ["system", "light", "dark"]
-    private static let hexColorPattern = try! NSRegularExpression(pattern: "^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$")
+    private static let hexColorPattern = try? NSRegularExpression(pattern: "^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$")
     private static let defaultBackdropColor = "#00000066"
 
     /// Initializes dependencies after the plugin loads.
-    public override func load() {
+    override public func load() {
         super.load()
         let nativePresenter = NativeEmojiPickerPresenter(
             hostViewControllerProvider: { [weak self] in self?.bridge?.viewController },
             factory: DefaultEmojiKeyboardPresentationFactory()
         )
-        let webFallbackPresenter = WebFallbackEmojiPickerPresenter(jsEvaluator: { [weak self] js, completion in
-            self?.bridge?.webView?.evaluateJavaScript(js) { _, _ in completion() }
+        let webFallbackPresenter = WebFallbackEmojiPickerPresenter(jsEvaluator: { [weak self] script, completion in
+            self?.bridge?.webView?.evaluateJavaScript(script) { result, _ in completion(result) }
         })
         let handler = EmojiPickerScriptMessageHandler(presenter: webFallbackPresenter)
         scriptMessageHandler = handler
@@ -54,7 +54,7 @@ public class EmojiPicker: CAPPlugin, CAPBridgedPlugin {
     /// Presents the emoji picker.
     @objc func present(_ call: CAPPluginCall) {
         guard let service = service else {
-            call.reject(ErrorCodes.notImplemented, ErrorCodes.notImplemented)
+            call.reject(ErrorCodes.nativeUnavailable, ErrorCodes.nativeUnavailable)
             return
         }
 
@@ -63,7 +63,7 @@ public class EmojiPicker: CAPPlugin, CAPBridgedPlugin {
         let position = closeButtonObject?["position"] as? String ?? "right"
         let backdropObject = call.getObject("backdrop")
         let backdropColor = backdropObject?["color"] as? String ?? Self.defaultBackdropColor
-        let backdropBlur = backdropObject?["blur"] as? Int ?? 0
+        let backdropBlur = EmojiBackdropOptions.sanitizedBlur(backdropObject?["blur"])
         let theme = call.getString("theme") ?? "system"
         let options = EmojiPickerPresentOptions(
             presentation: call.getString("presentation") ?? "auto",
@@ -77,7 +77,10 @@ public class EmojiPicker: CAPPlugin, CAPBridgedPlugin {
                 blur: backdropBlur
             ),
             dismissOnBackdropTap: call.getBool("dismissOnBackdropTap") ?? true,
-            theme: Self.validThemes.contains(theme) ? theme : "system"
+            theme: Self.validThemes.contains(theme) ? theme : "system",
+            // Only the web picker uses these; the system emoji keyboard follows the device settings.
+            locale: EmojiPickerPresentOptions.sanitizedLocale(call.options["locale"]),
+            skinTone: EmojiPickerPresentOptions.sanitizedSkinTone(call.options["skinTone"])
         )
         service.present(options: options) { result in
             switch result {
@@ -91,6 +94,6 @@ public class EmojiPicker: CAPPlugin, CAPBridgedPlugin {
 
     private static func isValidHexColor(_ value: String) -> Bool {
         let range = NSRange(value.startIndex..<value.endIndex, in: value)
-        return hexColorPattern.firstMatch(in: value, range: range) != nil
+        return hexColorPattern?.firstMatch(in: value, range: range) != nil
     }
 }
