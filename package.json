@@ -57,6 +57,26 @@
   ],
   "author": "Independo GmbH",
   "types": "dist/esm/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/esm/index.d.ts",
+      "import": "./dist/esm/index.js",
+      "require": "./dist/plugin.cjs.js"
+    },
+    "./locales/*": {
+      "types": "./dist/esm/platform/web/locales/*.d.ts",
+      "import": "./dist/esm/platform/web/locales/*.js",
+      "default": "./dist/esm/platform/web/locales/*.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "typesVersions": {
+    "*": {
+      "locales/*": [
+        "dist/esm/platform/web/locales/*.d.ts"
+      ]
+    }
+  },
   "bugs": {
     "url": "https://github.com/independo-gmbh/capacitor-emoji-picker/issues"
   },
