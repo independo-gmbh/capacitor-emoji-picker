@@ -18,13 +18,6 @@ describe('getEmojiDataSourceUrl', () => {
         (global.fetch as unknown) = jest.fn().mockResolvedValue({ ok: true, status: 200 });
     });
 
-    /** Makes the `data:` capability probe succeed and every other request answer `response`. */
-    const mockCdn = (response: unknown): void => {
-        (fetch as jest.Mock).mockImplementation((url: string) =>
-            String(url).startsWith('data:') ? Promise.resolve({ ok: true, status: 200 }) : Promise.resolve(response)
-        );
-    };
-
     /** Calls to `fetch` other than the one-time `data:` capability probe. */
     const nonProbeCalls = (): unknown[][] => (fetch as jest.Mock).mock.calls.filter(([url]) => !String(url).startsWith('data:'));
 
@@ -42,16 +35,7 @@ describe('getEmojiDataSourceUrl', () => {
         encode.mockRestore();
     });
 
-    it('fetches a non-default, unregistered locale from the CDN rather than bundling it', async () => {
-        mockCdn({ ok: true, json: () => Promise.resolve([{ from: 'cdn' }]) });
-
-        const de = (await getEmojiDataSourceUrl('de')).url;
-
-        expect(fetch).toHaveBeenCalledWith(expect.stringContaining('/de/'));
-        expect(decodeDataUrl(de)).toEqual([{ from: 'cdn' }]);
-    });
-
-    it('prefers a registered locale over the CDN fallback', async () => {
+    it('prefers a registered locale over the en fallback', async () => {
         registerEmojiLocale('xx', [{ fake: true, annotation: 'grinning face', emoji: '😀' }]);
 
         const url = (await getEmojiDataSourceUrl('xx')).url;
@@ -73,24 +57,6 @@ describe('getEmojiDataSourceUrl', () => {
         expect(decodeDataUrl(changed)).toEqual([{ version: 2 }]);
     });
 
-    it('fetches an unregistered, non-bundled locale from the CDN', async () => {
-        mockCdn({ ok: true, json: () => Promise.resolve([{ from: 'cdn' }]) });
-
-        const url = (await getEmojiDataSourceUrl('pt')).url;
-
-        expect(fetch).toHaveBeenCalledWith(expect.stringContaining('/pt/emojibase/data.json'));
-        expect(decodeDataUrl(url)).toEqual([{ from: 'cdn' }]);
-    });
-
-    it('falls back to the default locale when the CDN fetch fails', async () => {
-        mockCdn({ ok: false, status: 404 });
-
-        const url = (await getEmojiDataSourceUrl('zz')).url;
-        const en = (await getEmojiDataSourceUrl('en')).url;
-
-        expect(url).toBe(en);
-    });
-
     it('reports the locale it actually serves', async () => {
         registerEmojiLocale('xx', [{ fake: true }]);
 
@@ -98,16 +64,16 @@ describe('getEmojiDataSourceUrl', () => {
         expect((await getEmojiDataSourceUrl()).locale).toBe('en');
     });
 
-    it('reports the default locale when an unregistered locale falls back because the CDN fails', async () => {
-        (fetch as jest.Mock).mockImplementation((url: string) =>
-            String(url).startsWith('data:') ? Promise.resolve({ ok: true, status: 200 }) : Promise.reject(new TypeError('Failed to fetch'))
-        );
+    it('falls back to en for an unregistered locale without any network request', async () => {
+        const { default: bundled } = await import('emoji-picker-element-data/en/emojibase/data.json');
 
         const resolved = await getEmojiDataSourceUrl('de');
         const en = await getEmojiDataSourceUrl('en');
 
         expect(resolved.locale).toBe('en');
         expect(resolved.url).toBe(en.url);
+        expect(decodeDataUrl(resolved.url)).toEqual(bundled);
+        expect(nonProbeCalls()).toEqual([]);
     });
 
     describe('data: URL capability probe', () => {

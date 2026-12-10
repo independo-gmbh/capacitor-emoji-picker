@@ -1,7 +1,6 @@
 import loadEnLocale from './locales/en';
 
 const DEFAULT_LOCALE = 'en';
-const EMOJI_PICKER_ELEMENT_DATA_VERSION = '^1';
 
 /** Locales registered at runtime by the host app via `registerEmojiLocale`. */
 const registeredLocales = new Map<string, unknown>();
@@ -10,8 +9,8 @@ const registeredLocales = new Map<string, unknown>();
 const cachedDataSources = new Map<string, EmojiDataSource>();
 
 /**
- * Registers emoji data for a locale other than `'en'` (the only one bundled by default), so it's
- * used instead of falling back to a CDN fetch.
+ * Registers emoji data for a locale other than `'en'` (the only one bundled by default). A locale
+ * that is not registered shows `'en'` instead; the plugin never fetches datasets from a CDN.
  *
  * Pass a loader from a per-locale entry, e.g.
  * `import ptLocale from '@independo/capacitor-emoji-picker/dist/esm/platform/web/locales/pt'` and
@@ -70,22 +69,9 @@ function toBlobUrl(data: unknown): string {
 }
 
 /**
- * Fetches a locale's emoji dataset from jsDelivr, mirroring `emoji-picker-element`'s own default.
- * Not every locale ships an `emojibase`-sourced dataset (only `en`, `en-gb`, `fr`, `ja`, `ru`,
- * `sv`, `zh` do); `cldr` produces the same normalized schema from a different annotation source,
- * so it's tried as a fallback before giving up.
+ * Resolves a locale's dataset without any network request: a registered locale wins, then the
+ * bundled `en`. Any other locale is unavailable, and the caller falls back to `en`.
  */
-async function fetchLocaleFromCdn(locale: string): Promise<unknown> {
-    for (const source of ['emojibase', 'cldr']) {
-        const url = `https://cdn.jsdelivr.net/npm/emoji-picker-element-data@${EMOJI_PICKER_ELEMENT_DATA_VERSION}/${locale}/${source}/data.json`;
-        const response = await fetch(url);
-        if (response.ok) {
-            return response.json();
-        }
-    }
-    throw new Error(`Failed to fetch emoji data for locale '${locale}'`);
-}
-
 async function resolveLocaleData(locale: string): Promise<unknown> {
     if (registeredLocales.has(locale)) {
         return registeredLocales.get(locale);
@@ -93,7 +79,7 @@ async function resolveLocaleData(locale: string): Promise<unknown> {
     if (locale === DEFAULT_LOCALE) {
         return loadEnLocale();
     }
-    return fetchLocaleFromCdn(locale);
+    throw new Error(`Emoji locale '${locale}' is not registered`);
 }
 
 /** A dataset URL together with the locale whose data it actually serves. */
@@ -104,10 +90,9 @@ export interface EmojiDataSource {
 }
 
 /**
- * Returns a URL serving the emoji dataset for `locale`, so the web picker
- * doesn't depend on a CDN at runtime for registered/bundled locales. A `data:` URL when the page's
+ * Returns a URL serving the emoji dataset for `locale`, without any network request. A `data:` URL when the page's
  * CSP allows fetching one, else a `blob:` URL (see `canFetchDataUrls`). Falls back to `'en'` on any
- * resolution failure (unknown locale with no network access, malformed code, etc); the result's
+ * resolution failure (an unregistered locale, a registered loader that fails, etc); the result's
  * `locale` is then `'en'`, so the caller never files English data under the requested locale's
  * IndexedDB database.
  */
