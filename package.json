@@ -103,7 +103,7 @@
     "eslint": "eslint \"src/**/*.ts\" \"test/**/*.ts\" \"example/**/*.ts\"",
     "clean": "rm -rf dist",
     "swiftlint": "swiftlint lint --config .swiftlint.yml --strict",
-    "docgen": "docgen --api EmojiPickerPlugin --output-readme README.md --output-json dist/docs.json",
+    "docgen": "docgen --api EmojiPickerPlugin --output-readme docs/api.md --output-json dist/docs.json",
     "fmt": "pnpm run eslint --fix",
     "test:release": "node scripts/test-release-backmerge.mjs"
   },
