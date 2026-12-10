@@ -1,4 +1,4 @@
-import { createLocaleLoader } from './create-locale-loader';
+import { createLocaleLoader } from '../locale-loader';
 
 /**
  * Lazily loads the Hindi emoji dataset, so it code-splits into its own chunk.

@@ -5,6 +5,7 @@ import { loadWebPlugin } from './platform/web/load-web-plugin';
 import { registerNativeWebBridge } from './platform/web/nativeWebBridge';
 
 export { registerEmojiLocale } from './platform/web/emoji-data-source';
+export type { EmojiLocaleLoader } from './platform/web/locale-loader';
 
 const EmojiPicker = registerPlugin<EmojiPickerPlugin>('EmojiPicker', {
     web: loadWebPlugin,

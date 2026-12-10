@@ -61,6 +61,67 @@ describe('getEmojiDataSourceUrl', () => {
         expect((await getEmojiDataSourceUrl()).locale).toBe('en');
     });
 
+    /** A locale loader shaped like the published `locales/<code>` modules. */
+    const loaderFor = <L extends 'pt'>(locale: L, load: () => Promise<unknown>) => Object.assign(jest.fn(load), { locale });
+
+    it('registers a locale loader and loads it only on first use', async () => {
+        const loader = loaderFor('pt', () => Promise.resolve([{ emoji: '😀' }]));
+
+        registerEmojiLocale(loader);
+        expect(loader).not.toHaveBeenCalled();
+
+        const first = await getEmojiDataSourceUrl('pt');
+        const second = await getEmojiDataSourceUrl('pt');
+
+        expect(first.locale).toBe('pt');
+        expect(decodeDataUrl(first.url)).toEqual([{ emoji: '😀' }]);
+        expect(second).toBe(first);
+        expect(loader).toHaveBeenCalledTimes(1);
+    });
+
+    it('falls back to en when a registered loader rejects', async () => {
+        registerEmojiLocale(loaderFor('pt', () => Promise.reject(new Error('chunk failed'))));
+
+        const resolved = await getEmojiDataSourceUrl('pt');
+
+        expect(resolved.locale).toBe('en');
+    });
+
+    it('does not cache a failed loader, so the next present retries it', async () => {
+        const loader = loaderFor('pt', () => Promise.resolve([{ emoji: '😀' }]));
+        loader.mockRejectedValueOnce(new Error('offline'));
+        registerEmojiLocale(loader);
+
+        expect((await getEmojiDataSourceUrl('pt')).locale).toBe('en');
+        const retried = await getEmojiDataSourceUrl('pt');
+
+        expect(retried.locale).toBe('pt');
+        expect(decodeDataUrl(retried.url)).toEqual([{ emoji: '😀' }]);
+        expect(loader).toHaveBeenCalledTimes(2);
+    });
+
+    it('re-registering replaces a loaded locale', async () => {
+        registerEmojiLocale(loaderFor('pt', () => Promise.resolve([{ version: 1 }])));
+        await getEmojiDataSourceUrl('pt');
+
+        registerEmojiLocale('pt', [{ version: 2 }]);
+
+        expect(decodeDataUrl((await getEmojiDataSourceUrl('pt')).url)).toEqual([{ version: 2 }]);
+    });
+
+    it('does not cache a load that a newer registration replaced while it was pending', async () => {
+        let finishOldLoad: (data: unknown) => void = () => undefined;
+        registerEmojiLocale(loaderFor('pt', () => new Promise((resolve) => (finishOldLoad = resolve))));
+
+        const inFlight = getEmojiDataSourceUrl('pt');
+        await Promise.resolve();
+        registerEmojiLocale('pt', [{ version: 'replacement' }]);
+        finishOldLoad([{ version: 'old' }]);
+
+        expect(decodeDataUrl((await inFlight).url)).toEqual([{ version: 'replacement' }]);
+        expect(decodeDataUrl((await getEmojiDataSourceUrl('pt')).url)).toEqual([{ version: 'replacement' }]);
+    });
+
     it('serves a data: URL even when fetching data: URLs would fail', async () => {
         (fetch as jest.Mock).mockRejectedValue(new TypeError('Failed to fetch'));
 
