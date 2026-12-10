@@ -203,32 +203,6 @@ final class NativeEmojiPickerPresenterTests: XCTestCase {
         XCTAssertEqual(secondEmoji, "🎉")
     }
 
-    func testWebPresentationReportsNotImplementedAndNeverTouchesHostOrFactory() {
-        let factory = FakeEmojiKeyboardPresentationFactory()
-        var hostProviderCalled = false
-        let presenter = NativeEmojiPickerPresenter(
-            hostViewControllerProvider: {
-                hostProviderCalled = true
-                return nil
-            },
-            factory: factory,
-            availabilityChecker: { _ in true }
-        )
-
-        var callCount = 0
-        var capturedError: EmojiPickerError?
-        presenter.present(options: webOptions) { result in
-            callCount += 1
-            if case .failure(let error) = result { capturedError = error }
-        }
-
-        // 'web' is rejected synchronously, before any main-thread hop.
-        XCTAssertEqual(capturedError?.code, ErrorCodes.notImplemented)
-        XCTAssertEqual(callCount, 1)
-        XCTAssertFalse(hostProviderCalled)
-        XCTAssertEqual(factory.createCount, 0)
-    }
-
     func testFactoryUnavailableCallbackResultsInNativeUnavailableAndPresenterRemainsUsable() {
         let factory = FakeEmojiKeyboardPresentationFactory()
         let presenter = NativeEmojiPickerPresenter(
@@ -326,7 +300,7 @@ final class NativeEmojiPickerPresenterTests: XCTestCase {
         pumpMainQueue()
 
         XCTAssertEqual(factory.lastBackdropOptions?.color, "#112233aa")
-        XCTAssertEqual(factory.lastBackdropOptions?.blur, 8)
+        XCTAssertEqual(factory.lastBackdropOptions?.blur, 8.0)
     }
 
     func testThemeIsForwardedToFactory() {

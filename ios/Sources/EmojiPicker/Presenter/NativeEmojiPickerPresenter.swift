@@ -48,13 +48,6 @@ final class NativeEmojiPickerPresenter: EmojiPickerPresenter {
     }
 
     func present(options: EmojiPickerPresentOptions, completion: @escaping (Result<EmojiPickerResult, EmojiPickerError>) -> Void) {
-        guard options.presentation == "auto" else {
-            // 'web' (and any future non-native presentation) isn't implemented on iOS yet;
-            // honestly reject rather than silently showing the native picker instead.
-            completion(.failure(EmojiPickerError(code: ErrorCodes.notImplemented)))
-            return
-        }
-
         // Capacitor iOS plugin calls are not guaranteed to arrive on the main thread, but
         // UIViewController/UITextField/UIWindow are main-thread-only APIs. Unconditionally hop -
         // unlike Android's Activity-based branch, the provider closure here is always safe to call

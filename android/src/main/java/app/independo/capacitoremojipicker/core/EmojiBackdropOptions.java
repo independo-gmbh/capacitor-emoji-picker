@@ -8,11 +8,24 @@ package app.independo.capacitoremojipicker.core;
  */
 public final class EmojiBackdropOptions {
     public final String color;
-    public final int blur;
+    public final double blur;
 
-    public EmojiBackdropOptions(String color, int blur) {
+    public EmojiBackdropOptions(String color, double blur) {
         this.color = color;
         this.blur = blur;
+    }
+
+    /**
+     * Normalizes the raw {@code backdrop.blur} value from JS, the same way iOS does: a finite
+     * number of zero or more is kept as is (fractional values included); anything else, such as a
+     * negative or non-finite number, a string or a missing value, becomes {@code 0}.
+     */
+    public static double sanitizeBlur(Object value) {
+        if (!(value instanceof Number)) {
+            return 0;
+        }
+        double blur = ((Number) value).doubleValue();
+        return Double.isFinite(blur) && blur > 0 ? blur : 0;
     }
 
     /**

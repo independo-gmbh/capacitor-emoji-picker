@@ -23,11 +23,11 @@ final class EmojiKeyboardContainerViewController: UIViewController,
     /// Bucket boundaries (px) mapping the continuous `blur` option onto the nearest system
     /// material - there is no continuous-radius blur API on iOS. Values below the first threshold
     /// get no blur view at all.
-    private static let blurStyleThresholds: [(maxPx: Int, style: UIBlurEffect.Style)] = [
+    private static let blurStyleThresholds: [(maxPx: Double, style: UIBlurEffect.Style)] = [
         (4, .systemUltraThinMaterial),
         (10, .systemThinMaterial),
         (18, .systemMaterial),
-        (Int.max, .systemThickMaterial)
+        (.infinity, .systemThickMaterial)
     ]
 
     private weak var listener: EmojiKeyboardPresentationListener?
@@ -252,7 +252,7 @@ final class EmojiKeyboardContainerViewController: UIViewController,
     }
 
     /// Maps a px blur radius to the nearest system material, or `nil` for no blur (`blur <= 0`).
-    private static func blurStyle(forPx pixelRadius: Int) -> UIBlurEffect.Style? {
+    private static func blurStyle(forPx pixelRadius: Double) -> UIBlurEffect.Style? {
         guard pixelRadius > 0 else { return nil }
         return blurStyleThresholds.first { pixelRadius <= $0.maxPx }?.style
     }

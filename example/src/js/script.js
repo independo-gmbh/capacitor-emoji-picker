@@ -1,4 +1,11 @@
-import { EmojiPicker } from '@independo/capacitor-emoji-picker';
+import { EmojiPicker, registerEmojiLocale } from '@independo/capacitor-emoji-picker';
+import deLocale from '@independo/capacitor-emoji-picker/locales/de';
+import ptLocale from '@independo/capacitor-emoji-picker/locales/pt';
+
+// Each locale module is a lazy loader: its dataset is a separate chunk, loaded the first time the
+// web picker shows that locale. 'en' is bundled and needs no registration.
+registerEmojiLocale(deLocale);
+registerEmojiLocale(ptLocale);
 
 const elements = {
     selectedEmoji: document.querySelector('#selected-emoji'),
@@ -10,6 +17,7 @@ const elements = {
     closeButtonHidden: document.querySelector('#close-button-hidden'),
     dismissOnBackdropTap: document.querySelector('#dismiss-on-backdrop-tap'),
     theme: document.querySelector('#theme'),
+    locale: document.querySelector('#locale'),
 };
 
 function setText(element, value) {
@@ -52,6 +60,7 @@ async function present(presentation) {
             closeButton: buildCloseButtonOptions(),
             dismissOnBackdropTap: elements.dismissOnBackdropTap?.checked ?? true,
             theme: elements.theme?.value,
+            locale: elements.locale?.value,
         });
         setText(elements.selectedEmoji, result.emoji ?? '—');
     } catch (error) {

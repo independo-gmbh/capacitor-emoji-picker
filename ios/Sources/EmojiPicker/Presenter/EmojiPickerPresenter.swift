@@ -17,7 +17,18 @@ struct EmojiBackdropOptions {
     let color: String
     /// Blur radius in px; bucketed to the nearest `UIBlurEffect.Style` (there is no continuous
     /// blur-radius API), see `DefaultEmojiKeyboardPresentationFactory`.
-    let blur: Int
+    let blur: Double
+
+    /// Normalizes the raw `backdrop.blur` value from JS, the same way Android does: a finite
+    /// number of zero or more is kept as is (fractional values included); anything else, such as a
+    /// negative or non-finite number, a boolean, a string or a missing value, becomes `0`.
+    static func sanitizedBlur(_ value: Any?) -> Double {
+        guard let number = value as? NSNumber, CFGetTypeID(number) != CFBooleanGetTypeID() else {
+            return 0
+        }
+        let blur = number.doubleValue
+        return blur.isFinite && blur > 0 ? blur : 0
+    }
 }
 
 /// Options for a single `present()` call, forwarded from the JS layer down to whichever

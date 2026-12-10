@@ -5,7 +5,7 @@
   `src/service/`, platform adapters in `src/platform/`, shared helpers in `src/core/`.
 - Native implementations reside in `android/` (Gradle module) and `ios/Sources/EmojiPicker/` (Swift). Each native
   platform mirrors the same layering: a thin `Bridge`/plugin class, a `Service` that owns concurrency guarding, and
-  a `Presenter` that will hold the platform-specific picker UI. The CocoaPods spec is
+  a `Presenter` that holds the platform-specific picker UI. The CocoaPods spec is
   `IndependoCapacitorEmojiPicker.podspec`.
 - Tests sit in `test/` (Jest + ts-jest), `android/src/test/`, and `ios/Tests/`. Build output is generated into `dist/`
   and should not be committed manually.
@@ -44,8 +44,11 @@
   flow.
 
 ## Platform Notes & Safety
-- iOS builds require CocoaPods (`pod install`) and a recent Xcode; Android builds require a configured JDK/SDK and
-  Gradle wrapper.
+- Only the latest Capacitor major is supported. From 9.0.0 (Capacitor 9) on, plugin major versions match the
+  Capacitor major. Platform minimums (iOS deployment target, Android `minSdk`/`compileSdk`) match Capacitor's, and
+  older majors get no maintenance branch or backports.
+- iOS builds use Swift Package Manager and require Xcode 27+ (the podspec stays for CocoaPods consumers); Android
+  builds require a configured JDK/SDK and Gradle wrapper.
 - Platform presentation (web, Android, iOS) is implemented. The web picker and the Android and iOS native pickers
   are implemented, and explicit `presentation: 'web'` on Android/iOS presents the same web bottom sheet inside the
   app's own webview via a native<->JS bridge. `presentation: 'auto'` prefers native/system UI first and falls back
