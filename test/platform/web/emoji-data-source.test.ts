@@ -15,11 +15,8 @@ describe('getEmojiDataSourceUrl', () => {
         jest.resetModules();
         ({ getEmojiDataSourceUrl, registerEmojiLocale } = await import('../../../src/platform/web/emoji-data-source'));
 
-        (global.fetch as unknown) = jest.fn().mockResolvedValue({ ok: true, status: 200 });
+        (global.fetch as unknown) = jest.fn();
     });
-
-    /** Calls to `fetch` other than the one-time `data:` capability probe. */
-    const nonProbeCalls = (): unknown[][] => (fetch as jest.Mock).mock.calls.filter(([url]) => !String(url).startsWith('data:'));
 
     it('creates and caches a data URL per locale for the default (bundled) locale', async () => {
         const { default: bundled } = await import('emoji-picker-element-data/en/emojibase/data.json');
@@ -31,7 +28,7 @@ describe('getEmojiDataSourceUrl', () => {
         expect(decodeDataUrl(first)).toEqual(bundled);
         expect(second).toBe(first);
         expect(encode).toHaveBeenCalledTimes(1);
-        expect(nonProbeCalls()).toEqual([]);
+        expect(fetch).not.toHaveBeenCalled();
         encode.mockRestore();
     });
 
@@ -41,7 +38,7 @@ describe('getEmojiDataSourceUrl', () => {
         const url = (await getEmojiDataSourceUrl('xx')).url;
 
         expect(decodeDataUrl(url)).toEqual([{ fake: true, annotation: 'grinning face', emoji: '😀' }]);
-        expect(nonProbeCalls()).toEqual([]);
+        expect(fetch).not.toHaveBeenCalled();
     });
 
     it('gives the same dataset the same URL, and a re-registered dataset a new one', async () => {
@@ -64,6 +61,15 @@ describe('getEmojiDataSourceUrl', () => {
         expect((await getEmojiDataSourceUrl()).locale).toBe('en');
     });
 
+    it('serves a data: URL even when fetching data: URLs would fail', async () => {
+        (fetch as jest.Mock).mockRejectedValue(new TypeError('Failed to fetch'));
+
+        const { url, locale } = await getEmojiDataSourceUrl('en');
+
+        expect(url.startsWith('data:application/json;base64,')).toBe(true);
+        expect(locale).toBe('en');
+    });
+
     it('falls back to en for an unregistered locale without any network request', async () => {
         const { default: bundled } = await import('emoji-picker-element-data/en/emojibase/data.json');
 
@@ -73,52 +79,9 @@ describe('getEmojiDataSourceUrl', () => {
         expect(resolved.locale).toBe('en');
         expect(resolved.url).toBe(en.url);
         expect(decodeDataUrl(resolved.url)).toEqual(bundled);
-        expect(nonProbeCalls()).toEqual([]);
+        expect(fetch).not.toHaveBeenCalled();
     });
 
-    describe('data: URL capability probe', () => {
-        const probeCalls = (): unknown[][] => (fetch as jest.Mock).mock.calls.filter(([url]) => String(url).startsWith('data:'));
-
-        it('serves a data: URL when the page may fetch data: URLs', async () => {
-            const { url } = await getEmojiDataSourceUrl('en');
-
-            expect(url.startsWith('data:')).toBe(true);
-            expect(probeCalls()[0]).toEqual([expect.stringMatching(/^data:/), { method: 'HEAD' }]);
-        });
-
-        it('falls back to a blob: object URL when a CSP forbids data: URLs in connect-src', async () => {
-            (fetch as jest.Mock).mockRejectedValue(new TypeError('Failed to fetch'));
-            const createObjectURL = jest.fn(() => 'blob:http://localhost/dataset');
-            (URL as unknown as { createObjectURL: unknown }).createObjectURL = createObjectURL;
-
-            const { url, locale } = await getEmojiDataSourceUrl('en');
-
-            expect(url).toBe('blob:http://localhost/dataset');
-            expect(locale).toBe('en');
-            expect(createObjectURL).toHaveBeenCalledTimes(1);
-            delete (URL as unknown as { createObjectURL?: unknown }).createObjectURL;
-        });
-
-        it('probes only once per session, however many locales are resolved', async () => {
-            registerEmojiLocale('xx', [{ fake: true }]);
-            registerEmojiLocale('yy', [{ fake: true }]);
-
-            await getEmojiDataSourceUrl('en');
-            await getEmojiDataSourceUrl('xx');
-            await getEmojiDataSourceUrl('yy');
-            await getEmojiDataSourceUrl('en');
-
-            expect(probeCalls()).toHaveLength(1);
-        });
-
-        it('probes once even when locales are resolved concurrently', async () => {
-            registerEmojiLocale('xx', [{ fake: true }]);
-
-            await Promise.all([getEmojiDataSourceUrl('en'), getEmojiDataSourceUrl('xx')]);
-
-            expect(probeCalls()).toHaveLength(1);
-        });
-    });
 });
 
 describe('bundled en dataset loading', () => {

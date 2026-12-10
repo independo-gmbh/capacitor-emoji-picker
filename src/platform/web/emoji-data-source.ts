@@ -44,31 +44,6 @@ function toDataUrl(data: unknown): Promise<string> {
 }
 
 /**
- * Whether the page may fetch `data:` URLs, i.e. whether its CSP `connect-src` (or `default-src`)
- * allows `data:`. Probed once per session with the same `HEAD` request `emoji-picker-element`
- * later makes against the dataset; Chromium and WebKit reject a `data:` fetch the policy blocks
- * for `HEAD` and `GET` alike.
- */
-let dataUrlsFetchable: Promise<boolean> | undefined;
-function canFetchDataUrls(): Promise<boolean> {
-    dataUrlsFetchable ??= fetch('data:application/json,{}', { method: 'HEAD' }).then(
-        () => true,
-        () => false
-    );
-    return dataUrlsFetchable;
-}
-
-/**
- * Serves the dataset as a `blob:` object URL: the legacy form, for pages whose CSP allows `blob:`
- * but not `data:` in `connect-src`. Its random per-load URL means the dataset is re-stored in
- * IndexedDB on every session, and the freshness check on a cached locale (a `HEAD`, which `blob:`
- * URLs reject) raises an unhandled `TypeError` again; see `toDataUrl`.
- */
-function toBlobUrl(data: unknown): string {
-    return URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' }));
-}
-
-/**
  * Resolves a locale's dataset without any network request: a registered locale wins, then the
  * bundled `en`. Any other locale is unavailable, and the caller falls back to `en`.
  */
@@ -90,8 +65,9 @@ export interface EmojiDataSource {
 }
 
 /**
- * Returns a URL serving the emoji dataset for `locale`, without any network request. A `data:` URL when the page's
- * CSP allows fetching one, else a `blob:` URL (see `canFetchDataUrls`). Falls back to `'en'` on any
+ * Returns a `data:` URL serving the emoji dataset for `locale`, without any network request. The
+ * page's CSP must allow `data:` in `connect-src` (or `default-src`), because `emoji-picker-element`
+ * fetches the URL (see `toDataUrl`). Falls back to `'en'` on any
  * resolution failure (an unregistered locale, a registered loader that fails, etc); the result's
  * `locale` is then `'en'`, so the caller never files English data under the requested locale's
  * IndexedDB database.
@@ -112,7 +88,7 @@ export async function getEmojiDataSourceUrl(locale: string = DEFAULT_LOCALE): Pr
         return getEmojiDataSourceUrl(DEFAULT_LOCALE);
     }
 
-    const url = (await canFetchDataUrls()) ? await toDataUrl(data) : toBlobUrl(data);
+    const url = await toDataUrl(data);
     const source: EmojiDataSource = { locale, url };
     cachedDataSources.set(locale, source);
     return source;
