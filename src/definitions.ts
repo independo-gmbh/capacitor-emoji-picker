@@ -78,27 +78,26 @@ export interface EmojiPickerOptions {
      * BCP-47-ish locale code for the emoji dataset/UI strings (e.g. `'en'`, `'de'`, `'fr'`).
      *
      * Web only — ignored on iOS/Android, which follow the device locale automatically via the
-     * system emoji keyboard/`androidx.emoji2.emojipicker`. `'en'` is the only locale bundled and
-     * available offline by default; any other locale is fetched from a CDN at present-time unless
-     * registered ahead of time via `registerEmojiLocale`.
+     * system emoji keyboard/`androidx.emoji2.emojipicker`. `'en'` is bundled. Every other locale
+     * must be registered with `registerEmojiLocale` first; an unregistered locale shows `'en'`.
+     * The web picker never makes a network request for its dataset.
      *
-     * Every locale `emoji-picker-element-data` ships is available as an individual loader module
-     * (e.g. `en-gb`, `pt`, `zh-hant`, ...) under
-     * `@independo/capacitor-emoji-picker/dist/esm/platform/web/locales/` (for example
-     * `.../locales/pt`); its default export carries its own code as a typed `.locale`
-     * property. An app can register — and pass to this option — any of them offline without a CDN dependency by importing only the ones it needs:
+     * Every locale `emoji-picker-element-data` ships is available as a loader module under
+     * `@independo/capacitor-emoji-picker/locales/<code>` (e.g. `en-gb`, `pt`, `zh-hant`). Its
+     * default export carries its own code as a typed `.locale` property and is loaded lazily the
+     * first time the picker shows that locale:
      * ```ts
-     * import { registerEmojiLocale } from '@independo/capacitor-emoji-picker';
-     * import ptLocale from '@independo/capacitor-emoji-picker/dist/esm/platform/web/locales/pt';
-     * registerEmojiLocale(ptLocale.locale, await ptLocale());
+     * import { EmojiPicker, registerEmojiLocale } from '@independo/capacitor-emoji-picker';
+     * import ptLocale from '@independo/capacitor-emoji-picker/locales/pt';
+     * registerEmojiLocale(ptLocale);
      * EmojiPicker.present({ locale: ptLocale.locale });
      * ```
-     * Import the per-locale module, not the `.../locales` index: a bundler tree-shakes the unused
-     * loaders of the index from the module graph, but bundlers such as esbuild still write every
-     * locale's dataset file (~14 MB in total) into the build output. This is a deep import rather
-     * than a root-level export deliberately: the package root is also the standalone
-     * `dist/plugin.js` bundle's entry point, which inlines every dynamic import it can reach
-     * (there's no code-splitting in that single-file build).
+     * Import each locale module on its own, not the `locales/index` barrel: a bundler tree-shakes
+     * the unused loaders of the barrel from the module graph, but bundlers such as esbuild still
+     * write every locale's dataset file (~14 MB in total) into the build output. Locales are a
+     * subpath rather than a root-level export deliberately: the package root is also the
+     * standalone `dist/plugin.js` bundle's entry point, which inlines every dynamic import it can
+     * reach (there's no code-splitting in that single-file build).
      * @default 'en'
      */
     locale?: EmojiPickerLocale;

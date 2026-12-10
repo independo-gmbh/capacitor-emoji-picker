@@ -5,6 +5,7 @@
  *
  * Packs the plugin (run `pnpm run build` first), creates an app in a temporary directory from the
  * example's web sources, installs the tarball with npm, adds the platform, runs `cap sync`, and
+ * type-checks the package entry points under TypeScript's `node10` and `bundler` resolution, and
  * builds it the way a consumer would:
  *   - android: a minified release build; R8 must keep the JS bridge method `onWebResult`.
  *   - ios: a simulator build through Swift Package Manager, without the Cordova product.
@@ -49,6 +50,7 @@ function resolveVersions() {
         '@capacitor/core': installedVersion('@capacitor/core', ROOT),
         '@capacitor/ios': installedVersion('@capacitor/ios', ROOT),
         '@capacitor/cli': installedVersion('@capacitor/cli', EXAMPLE),
+        typescript: installedVersion('typescript', ROOT),
         vite: installedVersion('vite', EXAMPLE),
     };
 }
@@ -66,6 +68,7 @@ function buildAppPackageJson(versions, tarball) {
         },
         devDependencies: {
             '@capacitor/cli': versions['@capacitor/cli'],
+            typescript: versions.typescript,
             vite: versions.vite,
         },
     };
@@ -86,6 +89,25 @@ function assertSpmManifest(manifest) {
     if (manifest.includes('Cordova')) {
         throw new Error('CapApp-SPM/Package.swift pulls in the Cordova product.');
     }
+}
+
+/** Type-checks the root and a locale subpath the way consumer TypeScript projects resolve them. */
+const TYPES_CHECK_SOURCE = `import { EmojiPicker, ErrorCodes, registerEmojiLocale } from '@independo/capacitor-emoji-picker';
+import ptLocale from '@independo/capacitor-emoji-picker/locales/pt';
+
+registerEmojiLocale(ptLocale);
+const code: 'pt' = ptLocale.locale;
+void EmojiPicker.present({ locale: code });
+void ErrorCodes.WEB_UNAVAILABLE;
+`;
+
+function checkConsumerTypes(app) {
+    fs.writeFileSync(path.join(app, 'types-check.ts'), TYPES_CHECK_SOURCE);
+    const common = ['tsc', '--noEmit', '--strict', '--target', 'es2022', '--lib', 'es2022,dom', 'types-check.ts'];
+    // `node10` ignores the exports map and relies on `types` and `typesVersions`. TypeScript 6
+    // deprecates it, but projects on TypeScript 5 still use it.
+    run('npx', [...common, '--moduleResolution', 'node10', '--module', 'commonjs', '--ignoreDeprecations', '6.0'], {cwd: app});
+    run('npx', [...common, '--moduleResolution', 'bundler', '--module', 'esnext'], {cwd: app});
 }
 
 function java21Env() {
@@ -120,6 +142,7 @@ function createApp(work) {
     fs.writeFileSync(path.join(app, 'package.json'), `${JSON.stringify(buildAppPackageJson(resolveVersions(), tarball), null, 2)}\n`);
 
     run('npm', ['install', '--no-audit', '--no-fund'], {cwd: app});
+    checkConsumerTypes(app);
     run('npx', ['vite', 'build'], {cwd: app});
     return app;
 }
