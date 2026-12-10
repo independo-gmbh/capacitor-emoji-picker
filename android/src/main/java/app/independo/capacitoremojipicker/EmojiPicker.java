@@ -79,7 +79,10 @@ public class EmojiPicker extends Plugin {
             closeButton,
             backdrop,
             dismissOnBackdropTap,
-            VALID_THEMES.contains(theme) ? theme : "system"
+            VALID_THEMES.contains(theme) ? theme : "system",
+            // Only the web picker uses these; the native picker follows the device settings.
+            EmojiPickerPresentOptions.sanitizeLocale(call.getData().opt("locale")),
+            EmojiPickerPresentOptions.sanitizeSkinTone(call.getData().opt("skinTone"))
         );
         service.present(
             options,

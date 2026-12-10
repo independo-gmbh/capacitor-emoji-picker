@@ -207,9 +207,9 @@ public class WebFallbackEmojiPickerPresenter implements EmojiPickerPresenter {
 
     /**
      * Hand-rolled instead of a JSON library: `size`/`position`/`theme` are always one of a small
-     * fixed set of ASCII enum values, and `backdrop.color` is a hex string matched against a
-     * strict pattern, all validated/defaulted in {@code EmojiPicker#present}, never arbitrary
-     * user text, so plain string interpolation is safe here. This also sidesteps
+     * fixed set of ASCII enum values, `backdrop.color` is a hex string and `locale` a locale code,
+     * both matched against a strict pattern, all validated/defaulted in {@code EmojiPicker#present},
+     * never arbitrary user text, so plain string interpolation is safe here. This also sidesteps
      * `org.json`/`android.util.Base64` throwing under the mockable `android.jar` in plain JUnit
      * unit tests (see the plan's Global Constraints).
      */
@@ -226,6 +226,8 @@ public class WebFallbackEmojiPickerPresenter implements EmojiPickerPresenter {
             + "\"blur\":" + options.backdrop.blur
             + "},"
             + "\"theme\":\"" + options.theme + "\""
+            + (options.locale != null ? ",\"locale\":\"" + options.locale + "\"" : "")
+            + (options.skinTone != null ? ",\"skinTone\":" + options.skinTone : "")
             + "}";
     }
 
