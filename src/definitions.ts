@@ -77,8 +77,10 @@ export interface EmojiPickerOptions {
     /**
      * BCP-47-ish locale code for the emoji dataset/UI strings (e.g. `'en'`, `'de'`, `'fr'`).
      *
-     * Web only — ignored on iOS/Android, which follow the device locale automatically via the
-     * system emoji keyboard/`androidx.emoji2.emojipicker`. `'en'` is bundled. Every other locale
+     * Used by the web picker, including the web picker shown inside iOS/Android apps
+     * (`presentation: 'web'`, or the `'auto'` fallback). The native iOS emoji keyboard and the
+     * Android `androidx.emoji2.emojipicker` ignore it and follow the device locale. Register the
+     * locale in the app's web code. `'en'` is bundled. Every other locale
      * must be registered with `registerEmojiLocale` first; an unregistered locale shows `'en'`.
      * The web picker never makes a network request for its dataset.
      *
@@ -104,7 +106,8 @@ export interface EmojiPickerOptions {
     /**
      * Seeds the picker's starting skin tone (`0` = none/default, `1`-`5` = light through dark).
      *
-     * Web only — iOS/Android use the OS's own last-selected skin tone. On web, the underlying
+     * Used by the web picker, including the web picker shown inside iOS/Android apps; the native
+     * pickers use the OS's own last-selected skin tone. On web, the underlying
      * picker persists the user's own choice after this via IndexedDB (keyed by `locale`), so this
      * only affects the very first render for a given locale/origin.
      * @default 0

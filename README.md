@@ -6,7 +6,7 @@
 <p align="center">Emoji picker plugin for Capacitor 9 with native Android support, iOS system emoji keyboard integration, and a web fallback.</p>
 
 <p align="center">
-  <img src="https://img.shields.io/maintenance/yes/2026" alt="Maintenance Badge: until 2026" />
+  <img src="https://img.shields.io/maintenance/yes/2027" alt="Maintenance Badge: until 2027" />
   <a href="https://www.npmjs.com/package/@independo/capacitor-emoji-picker"><img src="https://img.shields.io/npm/l/@independo/capacitor-emoji-picker" alt="License Badge: MIT" /></a>
 <br>
   <a href="https://www.npmjs.com/package/@independo/capacitor-emoji-picker"><img src="https://img.shields.io/npm/dw/@independo/capacitor-emoji-picker" alt="" role="presentation" /></a>
@@ -107,9 +107,11 @@ const { emoji } = await EmojiPicker.present({
 });
 ```
 
-Show the web picker's emoji names and search in another language. `en` is bundled; register any other locale
-first. Each locale module is loaded lazily, the first time the picker shows that locale. A locale that is not
-registered shows `en`, and the plugin never fetches datasets from the network:
+Show the web picker's emoji names and search in another language. This also applies to the web picker inside
+iOS and Android apps (`presentation: 'web'` and the `'auto'` fallback); the native pickers follow the device
+language. `en` is bundled; register any other locale first, in the app's web code. Each locale module is loaded
+lazily, the first time the picker shows that locale. A locale that is not registered shows `en`, and the plugin
+never fetches datasets from the network:
 
 ```typescript
 import { EmojiPicker, registerEmojiLocale } from '@independo/capacitor-emoji-picker';

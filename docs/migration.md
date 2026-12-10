@@ -16,6 +16,8 @@ its locales.
 - Web errors now carry `error.code`, like native ones. `error.message` still equals the code on every platform.
 - On iOS and Android, `presentation: 'auto'` now falls back to the web picker when the native picker is
   unavailable, as documented. Before, `present()` rejected with `NATIVE_UNAVAILABLE`.
+- On iOS and Android, the web picker inside the app now uses the `locale` and `skinTone` options. In 1.x it
+  always showed English and the default skin tone there. Register the locales you pass, as on the web.
 - Web locales: import locale modules from `@independo/capacitor-emoji-picker/locales/<code>`. Deep imports from
   `dist/` no longer resolve, because the package now has an `exports` map. `registerEmojiLocale(ptLocale)`
   replaces `registerEmojiLocale(ptLocale.locale, await ptLocale())`; the two-argument form still works.

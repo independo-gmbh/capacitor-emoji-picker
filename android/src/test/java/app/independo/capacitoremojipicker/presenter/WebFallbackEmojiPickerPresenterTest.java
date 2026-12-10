@@ -202,6 +202,35 @@ public class WebFallbackEmojiPickerPresenterTest {
     }
 
     @Test
+    public void encodesLocaleAndSkinToneForTheWebPicker() {
+        FakeJsEvaluator evaluator = new FakeJsEvaluator();
+        WebFallbackEmojiPickerPresenter presenter =
+            new WebFallbackEmojiPickerPresenter(evaluator, () -> null, new FakeScheduler(), SYNCHRONOUS_UI_THREAD_DISPATCHER);
+
+        presenter.present(
+            new EmojiPickerPresentOptions("web", CLOSE_BUTTON, BACKDROP, true, "system", "de", 2),
+            new CapturingCallback()
+        );
+
+        String js = evaluator.evaluated.get(0);
+        assertTrue(js.contains("\"locale\":\"de\""));
+        assertTrue(js.contains("\"skinTone\":2"));
+    }
+
+    @Test
+    public void omitsLocaleAndSkinToneWhenUnset() {
+        FakeJsEvaluator evaluator = new FakeJsEvaluator();
+        WebFallbackEmojiPickerPresenter presenter =
+            new WebFallbackEmojiPickerPresenter(evaluator, () -> null, new FakeScheduler(), SYNCHRONOUS_UI_THREAD_DISPATCHER);
+
+        presenter.present(new EmojiPickerPresentOptions("web", CLOSE_BUTTON, BACKDROP, true, "system"), new CapturingCallback());
+
+        String js = evaluator.evaluated.get(0);
+        assertTrue(!js.contains("locale"));
+        assertTrue(!js.contains("skinTone"));
+    }
+
+    @Test
     public void encodesFractionalBlurUnchanged() {
         FakeJsEvaluator evaluator = new FakeJsEvaluator();
         WebFallbackEmojiPickerPresenter presenter =

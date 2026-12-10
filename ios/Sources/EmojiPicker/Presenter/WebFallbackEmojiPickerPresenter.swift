@@ -65,12 +65,7 @@ final class WebFallbackEmojiPickerPresenter: EmojiPickerPresenter {
 
         pending[requestId] = PendingRequest(completion: completion, resignActiveObserver: resignActiveObserver)
 
-        let json = Self.encodeOptionsJson(
-            dismissOnBackdropTap: options.dismissOnBackdropTap,
-            closeButton: options.closeButton,
-            backdrop: options.backdrop,
-            theme: options.theme
-        )
+        let json = Self.encodeOptionsJson(options)
         // The JS entry point returns `true` once it has started and a result is guaranteed to come
         // back through `handleBridgeMessage`; that only disarms the timeout, without settling. Any
         // other result - `false` (no return bridge), or `nil` because the script threw (the entry
@@ -124,19 +119,23 @@ final class WebFallbackEmojiPickerPresenter: EmojiPickerPresenter {
     }
 
     /// Hand-rolled instead of `JSONSerialization`: `size`/`position`/`theme` are always one of a
-    /// small fixed set of ASCII enum values, and `backdrop.color` is a hex string matched against
-    /// a strict pattern, all validated/defaulted when the plugin call is parsed, never arbitrary
+    /// small fixed set of ASCII enum values, and `backdrop.color` and `locale` are matched against
+    /// strict patterns, all validated/defaulted when the plugin call is parsed, never arbitrary
     /// user text, so plain string interpolation is safe here.
-    private static func encodeOptionsJson(
-        dismissOnBackdropTap: Bool,
-        closeButton: EmojiCloseButtonOptions,
-        backdrop: EmojiBackdropOptions,
-        theme: String
-    ) -> String {
-        "{\"dismissOnBackdropTap\":\(dismissOnBackdropTap),"
+    private static func encodeOptionsJson(_ options: EmojiPickerPresentOptions) -> String {
+        let closeButton = options.closeButton
+        let backdrop = options.backdrop
+        var json = "{\"dismissOnBackdropTap\":\(options.dismissOnBackdropTap),"
             + "\"closeButton\":{\"size\":\"\(closeButton.size)\",\"position\":\"\(closeButton.position)\",\"hidden\":\(closeButton.hidden)},"
             + "\"backdrop\":{\"color\":\"\(backdrop.color)\",\"blur\":\(backdrop.blur)},"
-            + "\"theme\":\"\(theme)\"}"
+            + "\"theme\":\"\(options.theme)\""
+        if let locale = options.locale {
+            json += ",\"locale\":\"\(locale)\""
+        }
+        if let skinTone = options.skinTone {
+            json += ",\"skinTone\":\(skinTone)"
+        }
+        return json + "}"
     }
 
     private struct PendingRequest {
