@@ -141,6 +141,16 @@ describe('registerNativeWebBridge', () => {
         expect(present).not.toHaveBeenCalled();
     });
 
+    it('passes the locale and skin tone native forwards on to the web picker', () => {
+        (window as unknown as Record<string, unknown>).CapacitorEmojiPickerAndroidBridge = { onWebResult: jest.fn() };
+        const present = jest.fn(() => new Promise(() => undefined));
+        registerNativeWebBridge(() => ({ present }) as unknown as WebEmojiPickerPresenter);
+
+        window.__CapacitorEmojiPickerPresentWeb?.('req-8', JSON.stringify({ theme: 'dark', locale: 'de', skinTone: 2 }));
+
+        expect(present).toHaveBeenCalledWith(expect.objectContaining({ locale: 'de', skinTone: 2 }), expect.anything());
+    });
+
     it('is idempotent across multiple calls', () => {
         registerNativeWebBridge();
         const firstFn = window.__CapacitorEmojiPickerPresentWeb;
