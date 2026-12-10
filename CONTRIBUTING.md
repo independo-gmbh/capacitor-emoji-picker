@@ -43,7 +43,7 @@ including it as a script in `index.html`.
 
 Generate plugin API documentation using [`@capacitor/docgen`](https://github.com/ionic-team/capacitor-docgen).
 
-The generated documentation will update the `README.md` file.
+The generated documentation updates `docs/api.md`.
 
 #### `pnpm verify`
 
@@ -127,13 +127,13 @@ this repository and `ci.yml`; keep `id-token: write` on the job and use a curren
 Do not set `registry-url` in setup-node or add a token that overrides OIDC authentication.
 `publishConfig.provenance` requests provenance for the public npm package.
 
-The build regenerates README API documentation before semantic-release. Release commits include
-`package.json`, `pnpm-lock.yaml`, and `README.md`; generated `dist/` and native build outputs stay
+The build regenerates the API reference (`docs/api.md`) before semantic-release. Release commits include
+`package.json`, `pnpm-lock.yaml`, and `docs/api.md`; generated `dist/` and native build outputs stay
 untracked. The `prepublishOnly` hook builds again during npm publishing. Backmerge stashes any
 resulting tracked changes and merges `main` into `dev` without rewriting development history or
 restoring publish-time changes onto `dev`. A pnpm patch makes the backmerge plugin check out
 `origin/dev` before merging, preserving work added to dev during a release.
-Run `pnpm test:release` to exercise this with temporary Git repositories and a dirty README.
+Run `pnpm test:release` to exercise this with temporary Git repositories and a dirty `docs/api.md`.
 
 After a release, verify the npm version, dist-tag and provenance, matching GitHub release/tag,
 release commit contents, and successful backmerge into `dev` in the publish job logs.
